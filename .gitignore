@@ -18,3 +18,17 @@ _tmp_demos/
 *.dem
 *.zip
 *.log
+# merged originals (rebuild with merge_parts.py; tracked as *_parts/)
+valoskill_framework/rounds_scored.csv
+valoskill_framework/kills_scored.csv
+valoskill_framework/kills.csv
+valoskill_framework/role_rounds.csv
+valoskill_framework/assists.csv
+valoskill_framework/assists_scored.csv
+valoskill_framework/cs/output_params/cs_player_rounds.csv
+valoskill_framework/cs/output_params/cs_kills.csv
+valoskill_framework/cs/output_params/cs_grenades.csv
+valoskill_framework/cs/output_cs2_params/cs2_player_rounds.csv
+valoskill_framework/cs/output_cs2_params/cs2_kills.csv
+valoskill_framework/cs/output_cs2_params/cs2_player_by_context.csv
+valoskill_cs2_positions/all_kill_context.csv

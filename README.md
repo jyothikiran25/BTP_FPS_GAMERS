@@ -43,4 +43,4 @@ valoskill_cs2_positions/          results from 410 parsed CS2 demos
 Details: `valoskill_framework/cs/output_econ_skill/README_econ_skill.md` and the slides in the same folder.
 
 ## Data
-Large raw data is **not** in this repository because of GitHub's file-size limits. See [`DATA.md`](DATA.md) for what was left out and how to rebuild it.
+Large CSVs (for example `rounds_scored.csv`, 943k rows) are included as `*_parts/` folders of about 45 MB each. Run `python merge_parts.py` to rebuild the originals. Raw downloads (~9 GB) and per-map/per-player trees are not included; see [`DATA.md`](DATA.md).
