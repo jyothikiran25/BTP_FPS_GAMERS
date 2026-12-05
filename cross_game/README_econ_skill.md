@@ -1,7 +1,7 @@
 # Economic performance + 50-match skill dynamics (VALORANT, CS:GO and CS2)
 
-Script: `cs/econ_skill.py`. Outputs: `cs/output_econ_skill/`.
-Slides: `cs/output_econ_skill/CS_Economic_Performance_Eval.pptx` (10 slides, follows the evaluation email format).
+Script: `cross_game/econ_skill.py`. In this repository the outputs live in `VALORANT/economic_skill/`, `CS/CSGO/economic_skill/` and `CS/CS2/economic_skill/` (the `csgo/`, `cs2/`, `valorant/` folders below). Cross-game files are in `cross_game/`.
+Slides: `presentation/CS_Economic_Performance_Eval.pptx` (10 slides, follows the evaluation email format).
 
 ## How to re-run
 Run each stage in order, once per game (`csgo`, `cs2`). Each stage finishes in under 3 minutes.

@@ -9,27 +9,34 @@
 ## Repository layout
 
 ```
-valoskill_framework/              VALORANT framework (ValoSkill) + all CS:GO / CS2 code
-  henrik_collect.py               VALORANT data collection (Henrik API; key read from env var HENRIK_API_KEY)
-  valoskill.py                    ValoSkill: PScore (XGBoost per role), TCS, E*/EE/TE, CAP, Round Swing
-  valorant_role_metrics.py        role metrics (Duelist / Initiator / Controller / Sentinel)
-  player_profile.py               per-player profiles and reports
-  research_report/                report generator + charts
-  papers/                         reference papers list + download script
-  cs_data/                        download scripts for ESTA (CS:GO), HLTV/CS2 data and demos
-  cs/
-    cs_params.py, cs_player_data.py       CS:GO parameter framework (ESTA, 1,558 maps, 394 players)
-    cs2_params.py, cs2_player_data.py     CS2 parameter framework (HLTV, 1,988 maps, 1,620 players)
-    positions/                            CS2 demo parsing: positions, shots, duels, reaction time,
-                                          tick-rate fix, role classification, role parameters, WPA model
-    econ_skill.py                         economic performance + 50-match skill dynamics (all 3 games)
-    output_params/, output_cs2_params/    parameter tables (summary CSVs)
-    output_econ_skill/                    economic parameters, thresholds, skill CSVs, plots, eval slides
-valoskill_cs2_positions/          results from 410 parsed CS2 demos
-  all_*.csv                       combined per-player duels, movement, places, relative position,
-                                  objectives, weapon efficiency
-  roles/                          role dataset: player_roles.csv, profiles, validation, IGL list
-  role_parameters/                per-role parameters, event-level win probability, model report
+VALORANT/                         VALORANT (ValoSkill)
+  code/                           henrik_collect.py (data; key from env var HENRIK_API_KEY), valoskill.py
+                                  (PScore, TCS, E*/EE/TE, CAP, Round Swing), valorant_role_metrics.py, player_profile.py
+  data/                           kills, kills_scored, assists, assists_scored, role_rounds, rounds_scored (as *_parts/)
+  results/                        player_report, player_assessment, report_by_agent/map/side/context, role_weights
+  economic_skill/                 economic tiers, role thresholds, 50-match skill CSVs, model reports, plots
+  docs/                           ValoSkill_Framework_Parameters.pdf
+
+CS/                               Counter-Strike
+  code/                           cs_params.py (CS:GO), cs2_params.py (CS2), player-data scripts, extract/helpers
+    demo_parsing/                 CS2 demos: positions, shots, duels, reaction time, tick-rate fix,
+                                  role_dataset.py, role_parameters.py (+ .bat launchers)
+    download/                     ESTA, HLTV and CS2 download scripts
+  CSGO/
+    parameters/                   ESTA CS:GO parameter tables (1,558 maps, 394 players) + PARAMETER_DICTIONARY.md
+    economic_skill/               economic tiers, role thresholds, 50-match skill CSVs, model reports, plots
+  CS2/
+    parameters/                   HLTV CS2 parameter tables (1,988 maps, 1,620 players) + CS2_PARAMETER_DICTIONARY.md
+    economy/                      team buy decisions, optimal-spending comparison
+    demo_positions/               410 parsed demos: all_*.csv player files, roles/, role_parameters/ (WPA model)
+    economic_skill/               economic tiers, thresholds, skill CSVs, WPA validation, plots
+
+cross_game/                       econ_skill.py (one pipeline for all 3 games), cross-game comparison and
+                                  transfer test, README_econ_skill.md (method + results)
+presentation/                     evaluation deck (10 slides + backup)
+research_report/                  report PDF, charts, generator scripts
+papers/                           reference papers list
+merge_parts.py                    rebuild large CSVs from their *_parts/ folders
 ```
 
 ## Main results
@@ -40,7 +47,7 @@ valoskill_cs2_positions/          results from 410 parsed CS2 demos
 - **Skill dynamics over the last 50 matches:** after FDR correction, pro skill is statistically stable.
 - **Validation:** agrees with event-level Win Probability Added (r = 0.72 on 267 CS2 demo players). A single economy model transfers across games: a CS:GO-trained model reaches 99% of CS2's own accuracy.
 
-Details: `valoskill_framework/cs/output_econ_skill/README_econ_skill.md` and the slides in the same folder.
+Details: `cross_game/README_econ_skill.md` and `presentation/`.
 
 ## Data
 Large CSVs (for example `rounds_scored.csv`, 943k rows) are included as `*_parts/` folders of about 45 MB each. Run `python merge_parts.py` to rebuild the originals. Raw downloads (~9 GB) and per-map/per-player trees are not included; see [`DATA.md`](DATA.md).
