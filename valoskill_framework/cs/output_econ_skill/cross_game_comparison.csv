@@ -1,0 +1,4 @@
+game,player_rounds,players,players_full_50,impact_auc_oof,economy_only_auc,expected_impact_r2,w_kill,w_death,w_opening_kill_net,w_plant,w_defuse,good_threshold_range,low_threshold_range,change_points_fdr
+csgo,410740,394,95,0.9964,0.7258,0.0766,13.15,-15.44,18.04,13.66,29.12,+0.15 to +0.25,-0.72 to -0.60,0
+cs2,420090,1620,5,0.9931,0.7154,0.081,14.24,-15.87,10.56,-0.0,0.0,+0.29 to +0.51,-0.55 to -0.36,0
+valorant,943210,12462,30,0.9986,0.6508,0.0341,11.37,-17.58,21.64,10.06,25.94,+0.40 to +0.58,-0.48 to -0.46,0

@@ -1,0 +1,180 @@
+{
+ "val_matches": 4455,
+ "val_rounds": 943210,
+ "val_players": 12462,
+ "val_loadout": {
+  "< 1k": [
+   46.4,
+   40.9
+  ],
+  "1\u20132k": [
+   42.5,
+   35.9
+  ],
+  "2\u20133k": [
+   48.4,
+   47.3
+  ],
+  "3\u20134k": [
+   51.0,
+   51.9
+  ],
+  "4k +": [
+   52.2,
+   54.6
+  ]
+ },
+ "val_kills": 701158,
+ "val_swing": {
+  "5v5": 16.5,
+  "4v4": 19.4,
+  "3v3": 24.3,
+  "2v2": 30.4,
+  "1v1": 45.4,
+  "4v5": 17.4,
+  "3v4": 19.9,
+  "2v3": 24.5,
+  "1v2": 30.3
+ },
+ "val_unwatched": 30.3,
+ "val_isolated": 48.9,
+ "val_unwatched_win": 72.0,
+ "val_watched_win": 59.0,
+ "val_verdicts": {
+  "not enough data": 18065,
+  "around role average": 1502,
+  "above role average": 215,
+  "below role average": 130
+ },
+ "val_status": {
+  "insufficient": 18065,
+  "indicative": 1247,
+  "reliable": 600
+ },
+ "hltv_r_map": 0.82,
+ "hltv_r_player": 0.75,
+ "hltv_players": 885,
+ "cs2_buy_win": {
+  "Eco": 3.1,
+  "Low Buy": 39.1,
+  "Half Buy": 35.3,
+  "Hero Low Buy": 25.8,
+  "Hero Half Buy": 42.0,
+  "Full Buy": 58.3
+ },
+ "cs2_second_round": [
+  {
+   "side": "ct",
+   "buy": "Eco",
+   "actual": 32.8,
+   "optimal": 0.0
+  },
+  {
+   "side": "ct",
+   "buy": "Full Buy",
+   "actual": 0.0,
+   "optimal": 0.8
+  },
+  {
+   "side": "ct",
+   "buy": "Half Buy",
+   "actual": 61.2,
+   "optimal": 89.1
+  },
+  {
+   "side": "ct",
+   "buy": "Low Buy",
+   "actual": 6.0,
+   "optimal": 10.2
+  },
+  {
+   "side": "t",
+   "buy": "Eco",
+   "actual": 37.3,
+   "optimal": 0.0
+  },
+  {
+   "side": "t",
+   "buy": "Full Buy",
+   "actual": 0.0,
+   "optimal": 6.5
+  },
+  {
+   "side": "t",
+   "buy": "Half Buy",
+   "actual": 53.1,
+   "optimal": 86.1
+  },
+  {
+   "side": "t",
+   "buy": "Low Buy",
+   "actual": 9.6,
+   "optimal": 7.5
+  }
+ ],
+ "csgo_roles": [
+  {
+   "role": "AWPer",
+   "side": "T",
+   "awp_share": 0.43,
+   "opening_rate": 0.16,
+   "mean_mate_dist": 443.77,
+   "utility_per_round": 2.05,
+   "anchor_share": NaN
+  },
+  {
+   "role": "Entry",
+   "side": "T",
+   "awp_share": 0.01,
+   "opening_rate": 0.39,
+   "mean_mate_dist": 444.16,
+   "utility_per_round": 2.02,
+   "anchor_share": NaN
+  },
+  {
+   "role": "Lurker",
+   "side": "T",
+   "awp_share": 0.01,
+   "opening_rate": 0.14,
+   "mean_mate_dist": 654.19,
+   "utility_per_round": 2.13,
+   "anchor_share": NaN
+  },
+  {
+   "role": "Support",
+   "side": "T",
+   "awp_share": 0.02,
+   "opening_rate": 0.16,
+   "mean_mate_dist": 435.88,
+   "utility_per_round": 2.16,
+   "anchor_share": NaN
+  },
+  {
+   "role": "AWPer",
+   "side": "CT",
+   "awp_share": 0.6,
+   "opening_rate": NaN,
+   "mean_mate_dist": 675.75,
+   "utility_per_round": 1.7,
+   "anchor_share": 0.37
+  },
+  {
+   "role": "Anchor",
+   "side": "CT",
+   "awp_share": 0.04,
+   "opening_rate": NaN,
+   "mean_mate_dist": 651.08,
+   "utility_per_round": 2.07,
+   "anchor_share": 0.72
+  },
+  {
+   "role": "Rotator",
+   "side": "CT",
+   "awp_share": 0.07,
+   "opening_rate": NaN,
+   "mean_mate_dist": 688.64,
+   "utility_per_round": 1.95,
+   "anchor_share": 0.27
+  }
+ ]
+}

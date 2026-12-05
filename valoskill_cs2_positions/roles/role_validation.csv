@@ -1,0 +1,3 @@
+side,player_map_sides,rule_roles,features,adjusted_rand_index,cluster_purity,best_k_by_silhouette,silhouette_at_rule_k,silhouette_by_k
+T,3845,4,awp_round_share|opening_rate_pct|front_line_share|mean_mate_dist_early|isolated_pct_early|utility_per_round|trade_kills_per_round,0.238,0.63,3,0.185,2:0.192; 3:0.213; 4:0.185; 5:0.173; 6:0.171; 7:0.168
+CT,3845,3,awp_round_share|bombzone_pct_15_35s|site_consistency_pct|mean_mate_dist_early|utility_per_round|opening_rate_pct,0.677,0.893,5,0.188,2:0.188; 3:0.188; 4:0.187; 5:0.191; 6:0.189; 7:0.184

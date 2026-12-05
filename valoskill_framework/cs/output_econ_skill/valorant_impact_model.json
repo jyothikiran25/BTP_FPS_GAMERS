@@ -1,0 +1,24 @@
+{
+  "game": "valorant",
+  "team_rounds": 188642,
+  "logit_auc_oof": 0.9988655164903976,
+  "logit_logloss_oof": 0.03820082504399474,
+  "logit_brier_oof": 0.009667977470967266,
+  "lpm_auc_oof": 0.9986422245292723,
+  "lpm_r2": 0.8292189529319721,
+  "weights_win_prob_points_per_unit": {
+    "kills": 11.371097059850388,
+    "deaths": -17.579267426730517,
+    "assists": 1.0339552297257404,
+    "first_kill": 10.265571816273246,
+    "first_death": 12.592280409006982,
+    "trades": 0.8530424586986839,
+    "death_traded": 2.7482076048554753,
+    "planted_spike": 10.064659939056336,
+    "defused_spike": 25.9372653882981,
+    "util_assists": -1.4372737677099128,
+    "gap_k": -0.008233518973319004,
+    "is_t": -0.3615362288129334
+  },
+  "auc_oof_economy_only": 0.650781968036236
+}

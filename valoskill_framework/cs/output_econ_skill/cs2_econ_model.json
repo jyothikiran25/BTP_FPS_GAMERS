@@ -1,0 +1,8 @@
+{
+  "game": "cs2",
+  "player_rounds": 420090,
+  "model": "HistGradientBoostingRegressor, 5-fold GroupKFold by match (out-of-fold)",
+  "r2_oof": 0.08101992405532166,
+  "mae_oof": 12.267183625032505,
+  "r2_oof_linear_spend_only": 0.0309627539400813
+}

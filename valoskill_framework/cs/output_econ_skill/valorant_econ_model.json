@@ -1,0 +1,8 @@
+{
+  "game": "valorant",
+  "player_rounds": 943210,
+  "model": "HistGradientBoostingRegressor, 5-fold GroupKFold by match (out-of-fold)",
+  "r2_oof": 0.03406524286531243,
+  "mae_oof": 12.797464247337249,
+  "r2_oof_linear_spend_only": 0.010050985680206792
+}

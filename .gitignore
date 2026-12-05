@@ -1,0 +1,20 @@
+# secrets
+henrik_key.txt
+*key*.txt
+.env
+# environments / caches
+.venv/
+__pycache__/
+_cache/
+*.parquet
+# large data (see DATA.md)
+data/
+cs_data/esta/
+cs_data/esta_sample/
+cs_data/cs2_economy/
+maps/
+players/
+_tmp_demos/
+*.dem
+*.zip
+*.log

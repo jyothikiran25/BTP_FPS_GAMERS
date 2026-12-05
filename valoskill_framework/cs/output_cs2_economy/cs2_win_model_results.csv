@@ -1,0 +1,3 @@
+﻿model,log_loss,AUC
+Logistic regression (scores only),0.5480799594236027,0.7926119229253702
+XGBoost (scores + economy + buys + map),0.5428857207298279,0.8007682990253909

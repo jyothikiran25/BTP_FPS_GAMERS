@@ -1,0 +1,23 @@
+{
+  "game": "cs2",
+  "team_rounds": 84018,
+  "logit_auc_oof": 0.9941996363632305,
+  "logit_logloss_oof": 0.08935644376141932,
+  "logit_brier_oof": 0.02320337336135295,
+  "lpm_auc_oof": 0.9931209643470269,
+  "lpm_r2": 0.7797752990615288,
+  "weights_win_prob_points_per_unit": {
+    "kills": 14.240433311566846,
+    "deaths": -15.868062044988484,
+    "assists": 0.9876331013900391,
+    "first_kill": -3.6766134651605844,
+    "first_death": -3.634079073369139,
+    "trades": 0.818954956064067,
+    "death_traded": 1.842618054865915,
+    "planted_spike": -6.938893903907228e-16,
+    "defused_spike": 0.0,
+    "gap_k": -0.08640250846504867,
+    "is_t": 9.098153640808997
+  },
+  "auc_oof_economy_only": 0.7154001488322397
+}

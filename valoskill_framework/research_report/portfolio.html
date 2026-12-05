@@ -1,0 +1,199 @@
+<title>ValoSkill Research</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column with wide figure bands; T-side red and CT-side blue as the two accents, like a scoreboard */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --fg: #141a26; --muted: #5a6376; --line: #d9dee7;
+  --t: #c8394b; --ct: #2a64ad; --chip: #e9eef6;
+  --display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f141d; --surface: #171e2a; --fg: #e8ecf3; --muted: #9aa4b6; --line: #2a3344;
+  --t: #ff6b7a; --ct: #6aa6ef; --chip: #1f2838; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f141d; --surface: #171e2a; --fg: #e8ecf3; --muted: #9aa4b6; --line: #2a3344;
+  --t: #ff6b7a; --ct: #6aa6ef; --chip: #1f2838; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 16px/1.65 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 8px 64px }
+nav { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; padding-block: 14px; border-bottom: 1px solid var(--line) }
+nav .me { font: 600 15px var(--display); letter-spacing: .04em; margin-right: auto }
+nav a { color: var(--muted); text-decoration: none; font-size: 14px }
+nav a:hover, nav a:focus-visible { color: var(--fg) }
+a { color: var(--ct) }
+a:focus-visible { outline: 2px solid var(--ct); outline-offset: 2px }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0 }
+h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 700; letter-spacing: -.01em }
+h2 { font-size: 1.7rem; font-weight: 600; margin-bottom: 14px }
+h3 { font-size: 1.12rem; font-weight: 600 }
+p { margin: 0 0 12px; max-width: 68ch }
+.eyebrow { font: 500 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--t) }
+section { padding-block: 44px 8px; border-bottom: 1px solid var(--line) }
+.hero { padding-block: 48px 36px; display: grid; gap: 18px }
+.hero .lead { font-size: 1.15rem; color: var(--muted); max-width: 62ch }
+.score { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line);
+  border: 1px solid var(--line); margin-top: 8px }
+.score div { background: var(--surface); padding: 14px 16px }
+.score b { display: block; font: 600 1.7rem var(--display); font-variant-numeric: tabular-nums }
+.score span { font-size: 13px; color: var(--muted) }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px }
+.btn { display: inline-block; padding: 10px 18px; border: 1px solid var(--fg); color: var(--fg); text-decoration: none;
+  font: 500 14px var(--display); letter-spacing: .05em; text-transform: uppercase }
+.btn.primary { background: var(--t); border-color: var(--t); color: #fff }
+.questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 18px }
+.q { border-top: 3px solid var(--ct); padding-top: 10px }
+.q.t { border-top-color: var(--t) }
+.q p { font-size: 14.5px; color: var(--muted); margin: 6px 0 0 }
+ol.steps { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; counter-reset: s }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start }
+ol.steps li::before { content: counter(s, decimal-leading-zero); font: 600 1.15rem var(--mono); color: var(--t) }
+ol.steps li p { margin: 2px 0 0; font-size: 14.5px; color: var(--muted) }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; margin-top: 16px }
+.card { background: var(--surface); border: 1px solid var(--line); padding: 16px 18px; min-width: 0 }
+.card p { font-size: 14.5px; color: var(--muted) }
+code, .f { font-family: var(--mono); font-size: 13px; background: var(--chip); padding: 2px 6px; overflow-wrap: anywhere }
+.f { display: block; padding: 8px 10px; margin: 8px 0 4px; color: var(--fg) }
+.tbl { overflow-x: auto; margin-top: 14px }
+table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 560px }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap }
+figure { margin: 22px 0 0; background: #fff; border: 1px solid var(--line); padding: 12px }
+figure img { display: block; width: 100%; height: auto }
+figcaption { color: #4b5466; font-size: 13.5px; margin-top: 8px }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px }
+.tag { display: inline-block; font: 500 12px var(--mono); padding: 3px 8px; background: var(--chip); margin: 0 6px 6px 0 }
+ul.plain { padding-left: 18px; margin: 8px 0 0 } ul.plain li { margin-bottom: 6px; max-width: 70ch }
+footer { padding-block: 28px; color: var(--muted); font-size: 14px }
+@media (prefers-reduced-motion: no-preference) { .btn { transition: opacity .15s } .btn:hover { opacity: .85 } }
+</style>
+
+<div class="wrap">
+<nav aria-label="Sections">
+  <span class="me">P JYOTHIKIRAN</span>
+  <a href="#problem">Problem</a><a href="#method">Method</a><a href="#data">Data</a>
+  <a href="#results">Results</a><a href="#engineering">Engineering</a><a href="#limits">Limits</a>
+</nav>
+
+<header class="hero">
+  <span class="eyebrow">Research project · Electronics and Communication Engineering · 2026</span>
+  <h1>Economic Performance Analysis in Tactical Shooters</h1>
+  <p class="lead">A role-aware framework that scores how well each player does their job, how efficiently they turn credits into impact, and how they perform against what the situation allows. Built for VALORANT, then carried to CS:GO and CS2.</p>
+  <div class="score" role="list">
+    <div role="listitem"><b>4,455</b><span>VALORANT ranked matches</span></div>
+    <div role="listitem"><b>3,606</b><span>pro Counter-Strike maps</span></div>
+    <div role="listitem"><b>1.26M</b><span>kills analysed</span></div>
+    <div role="listitem"><b>r = 0.82</b><span>agreement with an HLTV-style rating</span></div>
+  </div>
+  <div class="cta">
+    <a class="btn primary" href="report.pdf" target="_blank" rel="noopener">Full report (PDF)</a>
+    <a class="btn" href="#results">Key results</a>
+  </div>
+</header>
+
+<section id="problem">
+  <span class="eyebrow">The problem</span>
+  <h2>K/D measures shooting, not the job</h2>
+  <p>In VALORANT and Counter-Strike every player has a role, the team shares one economy, and the same kill means different things on a full buy and on an eco. A Controller who smokes the site and survives can win the round with no kills. ValoSkill asks four questions for every player and every round.</p>
+  <div class="questions">
+    <div class="q t"><h3>Role</h3><p>Did they do their role's job? Two checks per role and side give a Task Completion Score.</p></div>
+    <div class="q"><h3>Impact</h3><p>How much did their actions raise the round-win chance, against players of the same role?</p></div>
+    <div class="q t"><h3>Economy</h3><p>How much output did each credit buy, and was the money wasted or saved?</p></div>
+    <div class="q"><h3>Context</h3><p>Did they beat what the buy, score and pressure usually allow?</p></div>
+  </div>
+</section>
+
+<section id="method">
+  <span class="eyebrow">Method</span>
+  <h2>From raw matches to a verdict</h2>
+  <ol class="steps">
+    <li><div><h3>Collect</h3><p>Riot match data through the HenrikDev API, seeded from four ranked leaderboard bands; parsed pro demos for CS.</p></div></li>
+    <li><div><h3>Extract</h3><p>One row per player per round, per kill and per assist: openings, trades, clutches, plants, spend, loadouts, positions and view directions.</p></div></li>
+    <li><div><h3>Score</h3><p>Role tasks, PScore, Round Swing, eco weight, economy, context and an OpenSkill rating.</p></div></li>
+    <li><div><h3>Assess</h3><p>Minimum-round rules, shrinkage and bootstrap intervals turn scores into a verdict with strengths and weaknesses.</p></div></li>
+  </ol>
+  <div class="cards">
+    <div class="card"><h3>PScore</h3><p>One monotonic XGBoost model per role predicts the round win from 15 features (combat, role objective, team objective, support). Out-of-fold by match. The win probability becomes a percentile within the role, and TreeSHAP splits it into four impacts.</p><span class="f">PScore = percentile(P_win) within role, 0–100</span></div>
+    <div class="card"><h3>CAP</h3><p>A second model learns the usual PScore for each situation from round-start information only: buy matchup, side, pressure, elimination round, loss streak, score.</p><span class="f">CAP = PScore − expected PScore for the situation</span></div>
+    <div class="card"><h3>Economy</h3><p>Hinge regression finds E*, the spend after which more money stops buying performance. Rounds are classed as perfect use, justified, saved, wasted or expected loss.</p><span class="f">EE = PScore − expected PScore for the spend</span></div>
+    <div class="card"><h3>Round Swing</h3><p>A win-probability model on players alive, loadouts, spike and time values every kill. Killer gets 70%, assisters 30%, the victim loses it. Eco-adjusted kills reward beating a better-armed enemy.</p><span class="f">swing = P(win) after − P(win) before</span></div>
+    <div class="card"><h3>Roles in Counter-Strike</h3><p>CS has no agents, so roles come from behaviour per map and side: AWPer, Entry, Lurker, Support on T; AWPer, Anchor, Rotator on CT. Checked against k-means clusters.</p></div>
+    <div class="card"><h3>Fair verdicts</h3><p>200 rounds for a reliable verdict, 100 for indicative, none below. Empirical-Bayes shrinkage and 500 match bootstraps keep 20 lucky rounds from topping the table.</p><span class="f">shrunk = μ + τ²/(τ² + σ²/n) · (mean − μ)</span></div>
+  </div>
+</section>
+
+<section id="data">
+  <span class="eyebrow">Data</span>
+  <h2>Five sources, one method</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Dataset</th><th>Source</th><th>Size</th></tr></thead>
+    <tbody>
+      <tr><td>VALORANT ranked</td><td>Riot match data via HenrikDev (Asia-Pacific, Ascendant–Radiant)</td><td class="n">4,455 matches · 943,210 player-rounds</td></tr>
+      <tr><td>CS:GO pro</td><td>ESTA parsed demos, Xenopoulos et al. (CC-BY-SA 4.0)</td><td class="n">1,558 maps · 269,980 kills</td></tr>
+      <tr><td>CS2 pro demos</td><td>cs2povarchive, parsed with demoparser2</td><td class="n">60 maps · exact pre-kill snapshots</td></tr>
+      <tr><td>CS2 HLTV maps</td><td>HLTV-scraped demo metadata (CC-BY-4.0)</td><td class="n">1,988 maps · 286,633 kills</td></tr>
+      <tr><td>CS2 round economy</td><td>sneakyzero/cs2-pro-round-economy (CC-BY-4.0)</td><td class="n">1,977 maps</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="results">
+  <span class="eyebrow">Results</span>
+  <h2>What the data showed</h2>
+  <p>Every role task raises the round win rate: VALORANT +19 to +57 points, CS:GO +27 to +52. Role models reach AUC 0.84–0.93 and the round win-probability models 0.81–0.87.</p>
+  <figure><img src="charts/task_validity.png" alt="Bar charts of win-rate uplift when each role task is done: VALORANT Controller attack +57 to Initiator defense +19; CS:GO Lurker +52 to Support +27." loading="lazy"><figcaption>Win rate when the role task is done minus when it fails, for every role and side.</figcaption></figure>
+  <div class="two">
+    <figure><img src="charts/val_swing.png" alt="Average win chance added per kill rises from 16.5% in a 5v5 to 45.4% in a 1v1." loading="lazy"><figcaption>A 5v5 kill adds 16.5% win chance; a 1v1 kill adds 45.4%.</figcaption></figure>
+    <figure><img src="charts/val_loadout.png" alt="Mean PScore by loadout value; force buys of 1,000 to 2,000 credits score lowest at 42.5." loading="lazy"><figcaption>Force buys perform worse than full ecos. Loadout value explains output better than money spent.</figcaption></figure>
+  </div>
+  <div class="two">
+    <figure><img src="charts/hltv_validation.png" alt="Scatter of mean PScore against mean HLTV-style rating for 885 players, correlation 0.75." loading="lazy"><figcaption>External check on 1,988 HLTV maps: r = 0.82 per player-map, 0.75 per player.</figcaption></figure>
+    <div class="card" style="margin-top:22px">
+      <h3>Awareness at the moment of a kill</h3>
+      <p>30.3% of VALORANT kills came from an angle no enemy was facing. After such a kill the killer's team won 72.0% of rounds, against 59.0% when the angle was watched. 48.9% of deaths were isolated, with no teammate within 15 m.</p>
+      <h3 style="margin-top:12px">Roles match known pros</h3>
+      <p>sh1ro (88%), m0NESY (86%) and broky (73%) are classed as AWPers, ropz as a Lurker, Perfecto as an Anchor (93% on CT).</p>
+    </div>
+  </div>
+  <figure><img src="charts/cs2_economy.png" alt="Left: round win rate by buy type, eco 3%, full buy 58%. Right: after losing the pistol round, T sides eco 37% of the time while the model's optimum is a half buy 86% of the time." loading="lazy"><figcaption>Replication of Xenopoulos, Coelho and Silva (2021) on 1,977 pro CS2 maps: ecos win 3.1% and full buys 58.3%; teams still eco after a lost pistol round when a half buy is better.</figcaption></figure>
+</section>
+
+<section id="engineering">
+  <span class="eyebrow">Data engineering</span>
+  <h2>What real data broke, and how it was fixed</h2>
+  <p>The framework was first built on synthetic data. Real matches exposed more than twenty problems; these are the ones that changed results.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Problem</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>Self-kills counted as kills and first kills</td><td>Only enemy kills count</td></tr>
+      <tr><td>Sage and Clove revives broke alive counts</td><td>Revived players re-added before each kill</td></tr>
+      <tr><td>Team-wipe kills valued at 5% instead of 45%</td><td>Wipe states set directly in the win model</td></tr>
+      <tr><td>ESTA time resets at the bomb plant</td><td>All times rebuilt from game ticks</td></tr>
+      <tr><td>17-digit Steam IDs rounded as floats</td><td>IDs stored as text</td></tr>
+      <tr><td>31 CS2 demos had no flash events</td><td>Rebuilt from detonations, 97% precise</td></tr>
+      <tr><td>Network filter blocked agent and map data</td><td>Internet Archive copy, cached</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="limits">
+  <span class="eyebrow">Limits and next steps</span>
+  <h2>What this does not measure</h2>
+  <ul class="plain">
+    <li>Scores describe association with winning, not causation.</li>
+    <li>VALORANT data has positions only at kills and no victim view direction, so aim duels are measured only in CS.</li>
+    <li>E* computed on money spent ignores carried weapons; loadout value is the planned fix.</li>
+    <li>Samples are high-skill only, and many VALORANT players have too few rounds for a verdict.</li>
+    <li>Leadership, communication and positioning between kills are not in match data.</li>
+  </ul>
+  <p style="margin-top:16px"><span class="tag">Python</span><span class="tag">pandas</span><span class="tag">XGBoost</span><span class="tag">scikit-learn</span><span class="tag">SHAP</span><span class="tag">OpenSkill</span><span class="tag">demoparser2</span><span class="tag">reportlab</span><span class="tag">matplotlib</span></p>
+</section>
+
+<footer>
+  P Jyothikiran · ECE research project · Builds on PandaSkill (De Bois et al., 2025), Xenopoulos et al. (2020, 2021), ESTA and HLTV Rating 3.0.
+</footer>
+</div>

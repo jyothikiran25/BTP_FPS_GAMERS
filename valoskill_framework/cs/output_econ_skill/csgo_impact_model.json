@@ -1,0 +1,24 @@
+{
+  "game": "csgo",
+  "team_rounds": 82148,
+  "logit_auc_oof": 0.9969743253197825,
+  "logit_logloss_oof": 0.06478455693184987,
+  "logit_brier_oof": 0.01725288152191547,
+  "lpm_auc_oof": 0.9963801004598333,
+  "lpm_r2": 0.80794957157963,
+  "weights_win_prob_points_per_unit": {
+    "kills": 13.146705381620768,
+    "deaths": -15.442595809501103,
+    "assists": 0.8658573817531535,
+    "first_kill": 4.894137441551101,
+    "first_death": 5.757406293710657,
+    "trades": 4.031533778986521,
+    "death_traded": -2.5082394859767807,
+    "planted_spike": 13.656028388652663,
+    "defused_spike": 29.12086239051134,
+    "util_assists": 0.10883260600407366,
+    "gap_k": -0.08589689149934387,
+    "is_t": 5.552650005894988
+  },
+  "auc_oof_economy_only": 0.7257591506346461
+}

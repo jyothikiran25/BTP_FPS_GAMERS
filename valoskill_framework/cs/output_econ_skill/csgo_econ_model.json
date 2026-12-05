@@ -1,0 +1,8 @@
+{
+  "game": "csgo",
+  "player_rounds": 410740,
+  "model": "HistGradientBoostingRegressor, 5-fold GroupKFold by match (out-of-fold)",
+  "r2_oof": 0.07658290939512535,
+  "mae_oof": 12.881021134362513,
+  "r2_oof_linear_spend_only": 0.030831483640983648
+}

@@ -1,0 +1,17 @@
+{
+  "demo_player_rounds_matched": 87340,
+  "demo_player_rounds_total": 87340,
+  "round_level_pearson_rir_vs_wpa": 0.6934722444077995,
+  "round_level_spearman_rir_vs_wpa": 0.7437892884811401,
+  "outcome_rir_mean_won_rounds": 7.877632058687792,
+  "outcome_rir_mean_lost_rounds": -7.870690332370883,
+  "event_wpa_mean_won_rounds": 6.16777363792393,
+  "event_wpa_mean_lost_rounds": -5.598486352030187,
+  "players_100plus_demo_rounds": 267,
+  "player_level_pearson_impact": 0.744090194584522,
+  "player_level_pearson_ee": 0.7153125063471053,
+  "player_level_spearman_ee": 0.7017384144580804,
+  "tier_agreement_pct": 65.1685393258427,
+  "tier_cohen_kappa": 0.4467245989304812,
+  "opposite_tiers_pct": 1.1235955056179776
+}
