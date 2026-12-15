@@ -32,3 +32,6 @@ CS/CS2/parameters/cs2_player_rounds.csv
 CS/CS2/parameters/cs2_kills.csv
 CS/CS2/parameters/cs2_player_by_context.csv
 CS/CS2/demo_positions/all_kill_context.csv
+
+# website data (needed by GitHub Pages)
+!docs/data/
