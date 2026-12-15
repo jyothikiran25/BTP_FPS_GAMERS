@@ -18,12 +18,65 @@ const game = async g => S.data[g] ??= await get(`data/${g}.json`);
 const timelines = async g => S.tl[g] ??= await get(`data/${g}_timelines.json`);
 const cross = async () => S.cross ??= await get('data/cross.json');
 
-function chart(id, cfg) { S.charts[id]?.destroy(); const el = document.getElementById(id); if (el) S.charts[id] = new Chart(el, cfg); }
-const opts = (extra = {}) => Object.assign({ responsive: true, maintainAspectRatio: false, animation: { duration: reduced ? 0 : 400 },
+const seen = new Set(), pending = {};
+const chartIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const id = e.target.id; seen.add(id); chartIO.unobserve(e.target);
+  if (pending[id]) { S.charts[id]?.destroy(); S.charts[id] = new Chart(e.target, pending[id]); delete pending[id]; } }), { threshold: .25 });
+function chart(id, cfg) {
+  const el = document.getElementById(id); if (!el) return;
+  if (seen.has(id) || reduced) { seen.add(id); S.charts[id]?.destroy(); S.charts[id] = new Chart(el, cfg); return; }
+  pending[id] = cfg; chartIO.observe(el);
+}
+const opts = (extra = {}) => Object.assign({ responsive: true, maintainAspectRatio: false, animation: { duration: reduced ? 0 : 1100, easing: 'easeOutQuart' },
   transitions: { resize: { animation: { duration: 0 } } },
   plugins: { legend: { display: false }, tooltip: { backgroundColor: '#11161a', borderColor: C.seam, borderWidth: 1, padding: 10, titleFont: { weight: '700' } } } }, extra);
 const ax = (title, extra = {}) => Object.assign({ grid: { color: 'rgba(58,70,79,.55)', drawTicks: false }, border: { display: false },
   ticks: { color: C.dust, padding: 6 }, title: { display: !!title, text: title, color: C.dust } }, extra);
+
+/* ================= counters ================= */
+function countUp(el) {
+  if (el.dataset.done) return; el.dataset.done = 1;
+  const to = +el.dataset.count, dec = +(el.dataset.dec || 0), pre = el.dataset.pre || '', suf = el.dataset.suf || '';
+  const fmt = v => pre + (dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US')) + suf;
+  if (reduced) { el.textContent = fmt(to); return; }
+  const t0 = performance.now(), dur = 1300;
+  const tick = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+const revealIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const el = e.target; el.classList.add('in'); revealIO.unobserve(el);
+  el.querySelectorAll?.('[data-count]').forEach(countUp); if (el.dataset?.count) countUp(el); }), { threshold: .18, rootMargin: '0px 0px -8% 0px' });
+function watch(root = document) {
+  root.querySelectorAll('.sec-head, .ledger, .role, .panel, .tbl, .counts, .explain, .pipeline li, .hero-facts, .tools, .explorer').forEach(el => {
+    if (el.dataset.watched) return; el.dataset.watched = 1;
+    if (!el.matches('.sec-head, .ledger, .role')) el.classList.add('rv');
+    if (reduced) { el.classList.add('in'); el.querySelectorAll('[data-count]').forEach(countUp); } else revealIO.observe(el);
+  });
+}
+
+/* ================= hero: crosshair, money tick, tracers ================= */
+function heroFx() {
+  const hero = $('#hero'), xh = $('#xhair');
+  if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    hero.addEventListener('mousemove', e => { const r = hero.getBoundingClientRect(); xh.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - r.top}px)`; hero.classList.add('aim'); });
+    hero.addEventListener('mouseleave', () => hero.classList.remove('aim'));
+    hero.addEventListener('mousedown', e => {
+      const r = hero.getBoundingClientRect(), m = document.createElement('span'); m.className = 'hitmark';
+      m.style.left = (e.clientX - r.left) + 'px'; m.style.top = (e.clientY - r.top) + 'px'; hero.appendChild(m); setTimeout(() => m.remove(), 400);
+      xh.classList.add('fire'); setTimeout(() => xh.classList.remove('fire'), 110);
+    });
+  }
+  document.querySelectorAll('[data-money]').forEach((el, k) => {
+    const to = +el.dataset.money; if (reduced) return;
+    const t0 = performance.now() + k * 250, dur = 1100;
+    const tick = now => { const q = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - q, 3);
+      el.textContent = '$' + Math.round(to * e).toLocaleString('en-US'); if (q < 1) requestAnimationFrame(tick); };
+    el.textContent = '$0'; requestAnimationFrame(tick);
+  });
+}
+function tracer(side) {
+  if (reduced) return; const box = $('#tracers'), n = 1 + Math.floor(Math.random() * 2);
+  for (let k = 0; k < n; k++) { const t = document.createElement('i'); t.className = 'tracer ' + (side === 'T' ? 't' : 'ct');
+    t.style.top = (12 + Math.random() * 76) + '%'; t.style.animationDelay = (k * 70) + 'ms'; box.appendChild(t); setTimeout(() => t.remove(), 900); }
+}
 
 /* ================= hero replay ================= */
 const NAMES = { T: 'OG', CT: 'ALGO' };
@@ -48,12 +101,16 @@ async function replay() {
   const plantT = ev.find(e => e.k === 'plant')?.t;
   let timer = null;
   const run = () => {
-    clearTimeout(timer); feed.innerHTML = ''; pips($('#pips-t'), 5); pips($('#pips-ct'), 5); setWP(ev[0].p); clock.textContent = '1:55';
+    clearTimeout(timer); feed.innerHTML = ''; $('.replay').classList.remove('won'); pips($('#pips-t'), 5); pips($('#pips-ct'), 5); setWP(ev[0].p); clock.textContent = '1:55';
     if (reduced) { ev.slice(1).forEach((e, i) => feed.insertAdjacentHTML('beforeend', line(e, i + 1)));
       const [ta, ca] = after(ev.length - 1); pips($('#pips-t'), ta); pips($('#pips-ct'), ca); setWP(ev.at(-1).p); clock.textContent = clockAt(ev.at(-1).t, plantT); return; }
     let i = 1;
     const step = () => {
       const e = ev[i]; feed.insertAdjacentHTML('beforeend', line(e, i));
+      if (e.k === 'kill') tracer(e.as);
+      if (Math.abs(e.p - e.pb) >= 0.10) { const rp = $('.replay'), bar = $('.wp-bar');
+        rp.classList.remove('shake'); bar.classList.remove('hit'); void rp.offsetWidth; rp.classList.add('shake'); bar.classList.add('hit'); }
+      if (i === ev.length - 1) setTimeout(() => $('.replay').classList.add('won'), 600);
       const [ta, ca] = after(i); pips($('#pips-t'), ta); pips($('#pips-ct'), ca); setWP(e.p); clock.textContent = clockAt(e.t, plantT);
       i++; if (i < ev.length) timer = setTimeout(step, Math.min(1900, Math.max(750, (ev[i].t - e.t) * 70)));
     };
@@ -71,7 +128,7 @@ function ledger(d) {
     ['Lose the opening duel', g('deaths') + g('first_death')], ['Die', g('deaths')]].filter(r => Math.abs(r[1]) >= 0.05).sort((a, b) => b[1] - a[1]);
   const M = 30;
   $('#ledger').innerHTML = `<div class="hd">Action</div><div class="hd" style="text-align:right;padding-right:8px">Costs the team</div><div class="hd" style="padding-left:8px">Helps the team</div><div class="hd" style="text-align:right">Win-% pts</div>` +
-    rows.map(([k, v]) => `<div class="row"><div class="nm">${k}</div><div class="neg"><div class="bar-n" style="width:${v < 0 ? 100 * -v / M : 0}%"></div></div><div class="pos"><div class="bar-p" style="width:${v > 0 ? 100 * v / M : 0}%"></div></div><div class="val ${v >= 0 ? 'p' : 'n'}">${f(v, 1, true)}</div></div>`).join('');
+    rows.map(([k, v], i) => `<div class="row" style="--i:${i}"><div class="nm">${k}</div><div class="neg"><div class="bar-n" style="width:${v < 0 ? 100 * -v / M : 0}%"></div></div><div class="pos"><div class="bar-p" style="width:${v > 0 ? 100 * v / M : 0}%"></div></div><div class="val ${v >= 0 ? 'p' : 'n'}">${f(v, 1, true)}</div></div>`).join('');
   $('#ledger-foot').textContent = `${GN[S.game]}: learned from ${n0(d.impact_model.team_rounds)} team-rounds; the model picks the round winner with out-of-fold AUC ${f(d.impact_model.lpm_auc_oof, 3)}. Opening-duel and trade rows combine the kill or death value with its extra term.` +
     (S.game === 'cs2' ? ' The HLTV CS2 table has no plant or defuse events, so those rows are missing.' : '');
 }
@@ -79,7 +136,7 @@ function ledger(d) {
 /* ================= money ================= */
 function money(d) {
   const r2 = 100 * d.econ_model.r2_oof, imp = d.impact_model;
-  $('#explain').innerHTML = `<div class="big-line">${f(r2, 1)}%</div>
+  $('#explain').innerHTML = `<div class="big-line" data-count="${r2.toFixed(1)}" data-dec="1" data-suf="%">${f(r2, 1)}%</div>
     <p>of the round-to-round variation in a ${GN[S.game]} player's impact is explained by money and context. The remaining ${f(100 - r2, 0)}% is the player, the opponents and luck.</p>
     <div class="share" aria-hidden="true"><div class="a" style="width:${r2}%"></div><div class="b"></div></div>
     <div class="share-lab"><span>Money and context</span><span>Everything else</span></div>
@@ -87,6 +144,7 @@ function money(d) {
   const sel = $('#bt-role');
   if (sel.dataset.g !== S.game) { sel.innerHTML = ROLES[S.game].map(r => `<option>${r}</option>`).join(''); sel.dataset.g = S.game; }
   sel.onchange = () => buy(d); buy(d);
+  const ex = $('#explain'); if (ex.classList.contains('in')) { const b = ex.querySelector('[data-count]'); b && countUp(b); }
 }
 function buy(d) {
   const role = $('#bt-role').value, order = ['pistol', 'eco', 'force', 'full'];
@@ -102,6 +160,7 @@ function buy(d) {
 }
 
 /* ================= roles ================= */
+const MUZZLE = { rifle: [95, 42], rifle_ct: [94, 42], sniper: [96, 48], pistol: [80, 41], flash: [50, 45] };
 async function roles() {
   const x = await cross(), cols = x.role_medians.columns, rows = x.role_medians.rows;
   const val = (p, r) => { const row = rows.find(z => z[0] === p); return row ? row[cols.indexOf(r)] : null; };
@@ -117,11 +176,14 @@ async function roles() {
   $('#role-cards').innerHTML = cards.map(([r, w, gun, price, desc, p, u, lab, rule]) => {
     const rc = sigRole[r] || r, v = val(p, rc), o = others(p, rc);
     const dec = v > 50 ? 0 : (v < 5 ? 2 : 1);
-    return `<article class="role"><span class="swatch" style="background:${ROLE_COL[r]}"></span><h3>${r}</h3>${WEAPONS[w]}
+    const mz = MUZZLE[w];
+    return `<article class="role${w === 'flash' ? ' nade' : ''}"><span class="swatch" style="background:${ROLE_COL[r]}"></span><h3>${r}</h3><div class="gun" style="--muzzle:${mz[0]}%;--muzzle-y:${mz[1]}%">${WEAPONS[w]}</div>
       <div class="price"><span>${gun}</span><b>$${n0(price)}</b></div><p>${desc}</p>
       <div class="sig"><strong>${f(v, dec)}${u}</strong><span>${lab}<br>other roles ${rng(o)}${u}</span></div>
       <div class="rule-t">${rule}</div></article>`;
   }).join('');
+  document.querySelectorAll('.role .wpn :is(path, rect, circle)').forEach(p => { try { p.style.setProperty('--len', Math.ceil(p.getTotalLength() + 2)); } catch (e) {} });
+  watch($('#role-cards'));
 }
 
 /* ================= tiers ================= */
@@ -214,11 +276,12 @@ async function card(d, i) {
 
 /* ================= form ================= */
 function form(d) {
-  const c = d.counts, t = c.trend || {};
-  $('#form-counts').innerHTML = `<div><strong>${n0(c.n20)}</strong><span>${GN[S.game]} players with 20+ matches in their window</span></div>
-    <div><strong>${n0((t.Improving || 0) + (t.Declining || 0))}</strong><span>trends flagged before correction</span></div>
-    <div><strong>${n0(c.cp_uncorrected)}</strong><span>change points flagged before correction</span></div>
-    <div class="zero"><strong>${n0(c.cp_fdr)}</strong><span>change points that survive correction</span></div>`;
+  const c = d.counts, t = c.trend || {}, box = $('#form-counts');
+  $('#form-counts').innerHTML = `<div><strong data-count="${c.n20}">${n0(c.n20)}</strong><span>${GN[S.game]} players with 20+ matches in their window</span></div>
+    <div><strong data-count="${(t.Improving || 0) + (t.Declining || 0)}">${n0((t.Improving || 0) + (t.Declining || 0))}</strong><span>trends flagged before correction</span></div>
+    <div><strong data-count="${c.cp_uncorrected}">${n0(c.cp_uncorrected)}</strong><span>change points flagged before correction</span></div>
+    <div class="zero"><strong data-count="${c.cp_fdr}">${n0(c.cp_fdr)}</strong><span>change points that survive correction</span></div>`;
+  if (box.classList.contains('in')) box.querySelectorAll('[data-count]').forEach(countUp);
   chart('c-trend', { type: 'bar', data: { labels: ['Improving', 'Stable', 'Declining'], datasets: [{ data: [t.Improving || 0, t.Stable || 0, t.Declining || 0],
     backgroundColor: [C.cash, C.avg, C.hit], borderRadius: 3, maxBarThickness: 70 }] },
     options: opts({ scales: { x: ax('', { grid: { display: false }, ticks: { color: C.paper } }), y: ax('Players') } }) });
@@ -258,11 +321,11 @@ async function renderGame() {
 }
 document.querySelectorAll('.switch button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.switch button').forEach(x => x.setAttribute('aria-checked', String(x === b)));
-  S.game = b.dataset.game; S.sel = null; renderGame();
+  S.game = b.dataset.game; S.sel = null; renderGame().then(() => watch());
 }));
 window.addEventListener('DOMContentLoaded', async () => {
   Chart.defaults.font.family = '"Archivo Var", "Archivo", system-ui, sans-serif'; Chart.defaults.font.size = 13; Chart.defaults.color = C.dust;
-  replay(); await renderGame(); roles(); games();
+  heroFx(); replay(); await renderGame(); await roles(); await games(); watch();
   const links = [...document.querySelectorAll('.bar nav a')];
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
   document.querySelectorAll('section.sec').forEach(s => io.observe(s));

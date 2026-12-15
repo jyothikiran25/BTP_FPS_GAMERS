@@ -249,3 +249,97 @@ footer { max-width: var(--wide); margin: 60px auto 0; padding: 26px 20px 40px; b
 }
 @media (max-width: 560px) { .hero-facts { grid-template-columns: 1fr 1fr; } .pc-top { flex-direction: column; } .verdict { text-align: left; max-width: none; } .roles { grid-template-columns: 1fr; } .side b { font-size: 20px; } .clock { padding: 8px 10px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+
+/* =================== motion layer =================== */
+.hero { position: relative; isolation: isolate; }
+.hero.aim, .hero.aim * { cursor: none; }
+.hero.aim button, .hero.aim a { cursor: pointer; }
+/* radar sweep behind the replay */
+.radar { position: absolute; z-index: -1; right: -6%; top: 50%; width: 760px; height: 760px; transform: translateY(-50%); border-radius: 50%; pointer-events: none;
+  background:
+    repeating-radial-gradient(circle, transparent 0 94px, rgba(106,169,233,.10) 95px 96px),
+    conic-gradient(from 0deg, rgba(106,169,233,.0) 0deg, rgba(106,169,233,.16) 40deg, rgba(106,169,233,0) 41deg 360deg);
+  mask-image: radial-gradient(circle, #000 55%, transparent 71%); animation: sweep 7s linear infinite; opacity: .8; }
+@keyframes sweep { to { transform: translateY(-50%) rotate(360deg); } }
+/* bullet tracers */
+.tracers { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.tracer { position: absolute; height: 2px; width: 46%; border-radius: 2px; opacity: 0; }
+.tracer.t { left: -10%; background: linear-gradient(90deg, transparent, var(--t) 70%, #fff6d8); animation: fire-r .55s cubic-bezier(.3,.7,.2,1) forwards; }
+.tracer.ct { right: -10%; background: linear-gradient(270deg, transparent, var(--ct) 70%, #e8f3ff); animation: fire-l .55s cubic-bezier(.3,.7,.2,1) forwards; }
+@keyframes fire-r { 0% { opacity: 0; transform: translateX(-30%); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateX(230%); } }
+@keyframes fire-l { 0% { opacity: 0; transform: translateX(30%); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateX(-230%); } }
+/* panel reactions */
+.replay.shake { animation: shake .42s cubic-bezier(.36,.07,.19,.97); }
+@keyframes shake { 15% { transform: translate(-5px, 2px) rotate(-.4deg); } 35% { transform: translate(5px, -2px) rotate(.4deg); } 55% { transform: translate(-3px, 1px); } 75% { transform: translate(2px, 0); } }
+.wp-bar { position: relative; }
+.wp-bar.hit::after { content: ""; position: absolute; inset: -4px; border-radius: 5px; box-shadow: 0 0 0 2px #fff, 0 0 26px 4px rgba(255,255,255,.55); animation: hitglow .6s ease-out forwards; }
+@keyframes hitglow { to { opacity: 0; inset: -12px; } }
+.feed li { animation: slidein .5s cubic-bezier(.2,.9,.2,1) both; }
+@keyframes slidein { from { opacity: 0; transform: translateX(40px); } 60% { opacity: 1; } }
+.feed li.big .d { animation: pop .5s .15s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.replay.won .sb .side.ct b { animation: winflash 1.2s ease-out 3; }
+@keyframes winflash { 50% { text-shadow: 0 0 18px var(--ct); color: #fff; } }
+/* crosshair that follows the mouse inside the hero */
+.xhair { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 30; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.hero.aim .xhair { opacity: 1; }
+.xhair i { position: absolute; background: var(--cash); box-shadow: 0 0 0 1px rgba(0,0,0,.6); transition: transform .12s; }
+.xhair i:nth-child(1) { width: 2px; height: 9px; left: -1px; top: -14px; } .xhair i:nth-child(2) { width: 2px; height: 9px; left: -1px; top: 5px; }
+.xhair i:nth-child(3) { width: 9px; height: 2px; top: -1px; left: -14px; } .xhair i:nth-child(4) { width: 9px; height: 2px; top: -1px; left: 5px; }
+.xhair b { position: absolute; width: 2px; height: 2px; left: -1px; top: -1px; background: var(--cash); }
+.xhair.fire i:nth-child(1) { transform: translateY(-5px); } .xhair.fire i:nth-child(2) { transform: translateY(5px); }
+.xhair.fire i:nth-child(3) { transform: translateX(-5px); } .xhair.fire i:nth-child(4) { transform: translateX(5px); }
+.hitmark { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; z-index: 29; animation: hm .32s ease-out forwards; }
+.hitmark::before, .hitmark::after { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; background:
+  linear-gradient(#fff 0 35%, transparent 35% 65%, #fff 65%); }
+.hitmark::before { transform: rotate(45deg); } .hitmark::after { transform: rotate(-45deg); }
+@keyframes hm { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+/* money tick in the headline */
+.money { display: inline-block; min-width: 2ch; }
+
+/* scroll reveals */
+.rv { opacity: 0; transform: translateY(28px); transition: opacity .8s cubic-bezier(.2,.8,.2,1), transform .8s cubic-bezier(.2,.8,.2,1); }
+.rv.in { opacity: 1; transform: none; }
+.sec-head h2 { position: relative; clip-path: inset(0 100% 0 0); transition: clip-path .9s cubic-bezier(.7,0,.2,1); }
+.sec-head.in h2 { clip-path: inset(0 0 0 0); }
+.sec-head h2::after { content: ""; position: absolute; top: 0; bottom: 0; width: 6px; left: 0; background: var(--t); opacity: 0; }
+.sec-head.in h2::after { animation: scan .9s cubic-bezier(.7,0,.2,1); }
+@keyframes scan { 0% { left: 0; opacity: 1; } 95% { left: 100%; opacity: 1; } 100% { left: 100%; opacity: 0; } }
+.sec-head p { opacity: 0; transform: translateY(12px); transition: opacity .7s .35s, transform .7s .35s; }
+.sec-head.in p { opacity: 1; transform: none; }
+/* ledger bars grow */
+.ledger .bar-n, .ledger .bar-p { transition: width 1s cubic-bezier(.2,.8,.2,1); }
+.ledger:not(.in) .bar-n, .ledger:not(.in) .bar-p { width: 0 !important; }
+.ledger .row:nth-child(n) .bar-p, .ledger .row:nth-child(n) .bar-n { transition-delay: calc(var(--i, 0) * 70ms); }
+/* weapon blueprints draw themselves, then recoil + fire on hover */
+.gun { position: relative; }
+.role .wpn :is(path, rect, circle) { stroke-dasharray: var(--len, 600); stroke-dashoffset: var(--len, 600); transition: stroke-dashoffset 1.8s cubic-bezier(.6,.1,.2,1); }
+.role.in .wpn :is(path, rect, circle) { stroke-dashoffset: 0; }
+.role.in .wpn :is(path, rect, circle):nth-child(odd) { transition-delay: .15s; }
+.role:hover .wpn { animation: recoil .32s cubic-bezier(.2,.9,.3,1); color: var(--paper); }
+@keyframes recoil { 18% { transform: translateX(-12px) rotate(-2.5deg); } 100% { transform: none; } }
+.gun::after { content: ""; position: absolute; left: var(--muzzle, 96%); top: var(--muzzle-y, 40%); width: 70%; height: 2px; border-radius: 2px; opacity: 0; transform-origin: left;
+  background: linear-gradient(90deg, #fff6d8, var(--t) 30%, transparent); }
+.gun::before { content: ""; position: absolute; left: calc(var(--muzzle, 96%) - 10px); top: calc(var(--muzzle-y, 40%) - 10px); width: 22px; height: 22px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff 0 20%, #ffd27a 35%, transparent 70%); }
+.role:hover .gun::after { animation: tracer .4s .05s ease-out; }
+.role:hover .gun::before { animation: flash .18s ease-out; }
+@keyframes tracer { 0% { opacity: 1; transform: scaleX(.05); } 100% { opacity: 0; transform: translateX(60%) scaleX(1); } }
+@keyframes flash { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.4); } }
+.role .price b { transition: color .2s; }
+.role:hover .price b { color: #fff; }
+/* counters */
+.counts strong, .hero-facts dd, .explain .big-line { font-variant-numeric: tabular-nums; }
+
+@media (hover: none), (pointer: coarse) { .xhair { display: none; } }
+@media (max-width: 1000px) { .radar { width: 520px; height: 520px; right: -30%; top: 70%; } }
+@media (prefers-reduced-motion: reduce) {
+  .rv, .sec-head h2, .sec-head p { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+  .role .wpn :is(path, rect, circle) { stroke-dashoffset: 0 !important; }
+  .ledger:not(.in) .bar-n, .ledger:not(.in) .bar-p { width: auto; }
+  .radar { animation: none; } .xhair { display: none; }
+}
+
+.gun { display: block; width: 100%; max-width: 330px; }
+.role.nade .gun::after { display: none; }
+.role.nade:hover .gun::before { width: 180px; height: 180px; left: calc(50% - 90px); top: calc(45% - 90px); animation: flash .45s ease-out; }
