@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Economic Performance Analysis · VALORANT, CS:GO, CS2</title>
+<meta name="description" content="Role-aware economic performance and 50-match skill dynamics of professional FPS players across VALORANT, CS:GO and CS2.">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/chart.umd.min.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">EP</span>
+    <div><div class="brand-title">Economic Performance Analysis</div>
+    <div class="brand-sub">VALORANT · CS:GO · CS2</div></div>
+  </div>
+  <nav id="nav">
+    <a href="#overview" class="active">Overview</a>
+    <a href="#economy">Economy</a>
+    <a href="#players">Player explorer</a>
+    <a href="#skill">Skill dynamics</a>
+    <a href="#roles">Roles</a>
+    <a href="#crossgame">Cross-game</a>
+    <a href="#method">Method</a>
+  </nav>
+  <div class="game-switch" role="group" aria-label="Game">
+    <button data-game="csgo" class="on">CS:GO</button>
+    <button data-game="cs2">CS2</button>
+    <button data-game="valorant">VALORANT</button>
+  </div>
+</header>
+
+<main>
+<!-- ============ OVERVIEW ============ -->
+<section id="overview" class="page show">
+  <div class="hero">
+    <p class="eyebrow">B.Tech project · P Jyothikiran · IIIT Sri City</p>
+    <h1>Is a player worth the money their team spends on them?</h1>
+    <p class="lede">Every round of a tactical shooter starts with a buy. This project measures how much round-winning impact each professional player produces, compares it with what their <b>money, role and situation</b> predict, and tracks how their skill changes over their <b>last 50 matches</b> — across three games.</p>
+  </div>
+  <div class="tiles" id="hero-tiles">
+    <div class="tile"><div class="big">1.77M</div><div class="lbl">player-rounds analysed</div></div>
+    <div class="tile"><div class="big">14,476</div><div class="lbl">players role-classified</div></div>
+    <div class="tile"><div class="big">3</div><div class="lbl">games, one method</div></div>
+    <div class="tile"><div class="big">r = 0.72</div><div class="lbl">agreement with event-level win probability</div></div>
+    <div class="tile"><div class="big">99%</div><div class="lbl">accuracy kept when a CS:GO model predicts CS2</div></div>
+  </div>
+  <div class="grid3">
+    <div class="card"><h3>Money sets the baseline</h3><p>Economy and context explain only about <b>8%</b> of a Counter-Strike player's impact in a round (3% in VALORANT). The rest is skill and chance — and that gap is what we measure.</p></div>
+    <div class="card"><h3>Judged within role</h3><p>Entry fraggers, AWPers, supports, lurkers and anchors do different jobs. Players get <b>Good / Average / Low</b> economic tiers against their own role's thresholds.</p></div>
+    <div class="card"><h3>Pro skill is stable</h3><p>After correcting for testing hundreds of players, <b>no</b> player shows a significant change point over 50 matches. Visible form swings are mostly match-to-match noise.</p></div>
+  </div>
+  <div class="card formula">
+    <div class="f-row"><span class="f-term">Round Impact Rating</span><span class="f-eq">RIR = 100 × Σ w<sub>a</sub> · x<sub>a</sub></span><span class="f-note">learned win-probability value of each action</span></div>
+    <div class="f-row"><span class="f-term">Expected impact</span><span class="f-eq">E[RIR | money, role, context]</span><span class="f-note">gradient-boosted model, validated by match</span></div>
+    <div class="f-row"><span class="f-term">Economic Efficiency</span><span class="f-eq">EE = RIR − E[RIR]</span><span class="f-note">win-% points per round above what the money predicts</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Game snapshot <span class="gname"></span></h3><div id="snapshot"></div></div>
+    <div class="card"><h3>Economic tiers <span class="gname"></span></h3><div class="chart-box sm"><canvas id="c-tiers" role="img" aria-label="Number of players per economic tier"></canvas></div></div>
+  </div>
+</section>
+
+<!-- ============ ECONOMY ============ -->
+<section id="economy" class="page">
+  <h2>Economic performance by role <span class="gname"></span></h2>
+  <p class="sub">Each dot is a player with 100+ rounds. The vertical axis is <b>economic efficiency</b> (shrunk for sample size): win-probability points per round above what their money and situation predict. Green and red lines are the role's Good (75th percentile) and Low (25th percentile) thresholds. Hover a dot to see the player.</p>
+  <div class="card"><div class="chart-box lg"><canvas id="c-strip" role="img" aria-label="Economic efficiency of each player by role with thresholds"></canvas></div>
+    <div class="legend-row"><span class="lg-dot good"></span>Good <span class="lg-dot avg"></span>Average <span class="lg-dot low"></span>Low <span class="lg-line good"></span>Good threshold <span class="lg-line low"></span>Low threshold</div></div>
+  <div class="grid2">
+    <div class="card"><h3>Role thresholds</h3><div id="thr-table"></div><p class="note">Units: win-% points per round above expected. Only players with 100+ rounds get a tier.</p></div>
+    <div class="card"><h3>Learned impact weights</h3><div class="chart-box md"><canvas id="c-weights" role="img" aria-label="Win-probability points per action"></canvas></div><p class="note">From a linear probability model of team round wins on team action totals. Weights are conditional on each other.</p></div>
+  </div>
+  <div class="card"><h3>Actual vs expected impact by buy type</h3>
+    <div class="filters"><label>Role <select id="bt-role"></select></label></div>
+    <div class="chart-box md"><canvas id="c-buy" role="img" aria-label="Actual and expected round impact by buy type"></canvas></div>
+    <div id="bt-table" class="small-table"></div></div>
+  <div class="card"><h3>Impact at each spend level</h3><img id="img-spend" class="fig" alt="Impact per round by spend bracket for Good, Average and Low players compared with the expected line"><p class="note">Round-level figure: the black line is the model's expected impact at each spend; Good players stay above it from eco rounds to full buys.</p></div>
+</section>
+
+<!-- ============ PLAYERS ============ -->
+<section id="players" class="page">
+  <h2>Player explorer <span class="gname"></span></h2>
+  <div class="filters">
+    <label class="grow">Find a player <input id="p-search" list="p-list" placeholder="Type a name or team, e.g. s1mple, ZywOo, NAVI…" autocomplete="off"></label>
+    <datalist id="p-list"></datalist>
+    <label>Role <select id="p-role"><option value="">All roles</option></select></label>
+    <label>Tier <select id="p-tier"><option value="">All tiers</option><option>Good</option><option>Average</option><option>Low</option></select></label>
+    <label>Sort <select id="p-sort"><option value="es">Economic efficiency</option><option value="sa">Skill average</option><option value="rd">Rounds</option><option value="ipk">Impact per $1000</option></select></label>
+  </div>
+  <div class="explorer">
+    <div class="card list-card"><div id="p-table"></div></div>
+    <div class="card" id="p-card"><p class="muted">Select a player from the list or search above.</p></div>
+  </div>
+  <p class="note">CS:GO and CS2 players are professionals in public pro matches. VALORANT data comes from ranked (non-pro) matches, so those players are shown anonymised.</p>
+</section>
+
+<!-- ============ SKILL ============ -->
+<section id="skill" class="page">
+  <h2>Skill dynamics over the last 50 matches <span class="gname"></span></h2>
+  <p class="sub">The <b>Skill Index</b> is computed per match within role: 100 is the role average and 15 points is one standard deviation. For each player we test a linear trend and a single change point (permutation test), then correct for testing many players at once (Benjamini–Hochberg FDR).</p>
+  <div class="tiles" id="skill-tiles"></div>
+  <div class="grid2">
+    <div class="card"><h3>Trend labels before correction</h3><div class="chart-box md"><canvas id="c-trend" role="img" aria-label="Players by trend label"></canvas></div><p class="note">Players with 20+ matches in their window, p &lt; 0.05 without correction. About 5% are expected by chance alone.</p></div>
+    <div class="card"><h3>Skill average distribution</h3><div class="chart-box md"><canvas id="c-skillhist" role="img" aria-label="Histogram of window-average Skill Index"></canvas></div><p class="note">Window-average Skill Index of players with 20+ matches.</p></div>
+  </div>
+  <div class="card"><h3>Example timelines (CS:GO)</h3><img src="assets/csgo_skill_dynamics.png" class="fig" alt="Six CS:GO players' skill index over their last 50 matches"></div>
+</section>
+
+<!-- ============ ROLES ============ -->
+<section id="roles" class="page">
+  <h2>How roles are classified</h2>
+  <div class="grid3" id="role-cards"></div>
+  <div class="card"><h3>Role signatures (CS2, 267 players with 100+ demo rounds)</h3><p class="sub">Each role is highest on the parameter that defines it — evidence that the data-driven labels are meaningful.</p><div id="sig-table"></div></div>
+  <div class="card"><h3>Players per role <span class="gname"></span></h3><div class="chart-box md"><canvas id="c-roles" role="img" aria-label="Players per main role"></canvas></div></div>
+</section>
+
+<!-- ============ CROSS GAME ============ -->
+<section id="crossgame" class="page">
+  <h2>Three games, one method</h2>
+  <div class="card"><h3>Side by side</h3><div id="cg-table"></div></div>
+  <div class="grid2">
+    <div class="card"><h3>Transfer test (R² on held-out matches)</h3><div id="tr-table"></div><p class="note">Train the expected-impact model on one game, test on another. Money is put on a common scale (spend ÷ each game's median full-buy loadout). Cross-game accuracy is almost the same as same-game accuracy.</p></div>
+    <div class="card"><h3>Win-probability model (CS2 demos)</h3><div id="wp-table"></div><p class="note">73,064 game states from 410 parsed demos (alive players, HP, equipment, bomb, time). 5-fold GroupKFold by map.</p></div>
+  </div>
+  <div class="card"><h3>Validation: outcome-based vs event-level win probability</h3>
+    <p class="sub">267 CS2 players with full demo data. Each dot compares a player's economic efficiency from our fast round-outcome rating (x) with the precise event-level Win Probability Added (y).</p>
+    <div class="chart-box lg"><canvas id="c-wpa" role="img" aria-label="Scatter of outcome-based versus event-level economic efficiency"></canvas></div>
+    <div class="legend-row"><span class="lg-dot good"></span>Good (WPA tier) <span class="lg-dot avg"></span>Average <span class="lg-dot low"></span>Low</div>
+    <div id="wpa-stats" class="kv"></div></div>
+</section>
+
+<!-- ============ METHOD ============ -->
+<section id="method" class="page">
+  <h2>Method, data and code</h2>
+  <div class="steps">
+    <div class="step"><span class="num">1</span><h3>Collect</h3><p>VALORANT matches from the Henrik API (4,455 matches); CS:GO pro demos from ESTA (1,558 maps); CS2 pro matches from HLTV (1,988 maps) and 410 parsed CS2 demos with full positions, shots and duels.</p></div>
+    <div class="step"><span class="num">2</span><h3>Classify roles</h3><p>Entry, AWPer, Support, Lurker and Anchor from positions, distance to teammates, site occupancy, weapons, opening duels and utility; IGL from a list of 27 known in-game leaders.</p></div>
+    <div class="step"><span class="num">3</span><h3>Measure impact</h3><p>Learn the win-probability value of each action (kill, death, opening, trade, plant, defuse) from team round wins. A player's Round Impact Rating is the sum of their actions times these weights.</p></div>
+    <div class="step"><span class="num">4</span><h3>Expected impact</h3><p>A gradient-boosted model predicts impact from spend, loadout, cash, buy types, equipment gap, side, role and score — trained with GroupKFold by match so no match leaks between train and test.</p></div>
+    <div class="step"><span class="num">5</span><h3>Efficiency & tiers</h3><p>Economic Efficiency = actual − expected, shrunk toward 0 by sample size (empirical Bayes). Good ≥ role 75th percentile, Low ≤ 25th; 95% confidence intervals reported.</p></div>
+    <div class="step"><span class="num">6</span><h3>Skill dynamics</h3><p>Per-match Skill Index over each player's last 50 matches: rolling average, EWMA, linear trend, permutation-tested change point, Benjamini–Hochberg FDR.</p></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Limitations</h3><ul class="clean">
+      <li>Impact weights are learned from round outcome, which overstates the won-vs-lost gap by about a third compared with event-level WPA.</li>
+      <li>The HLTV CS2 round table has no plants or defuses, so CS2 weights exclude them.</li>
+      <li>Only 5 CS2 players have 50+ maps in the metadata; full 50-match windows exist for 95 CS:GO and 30 VALORANT players.</li>
+      <li>VALORANT data is competitive play (not pro) and has no cash-before-buy column (loadout used instead).</li>
+    </ul></div>
+    <div class="card"><h3>Code & data</h3>
+      <p>Everything on this site is built from the project repository: code, result tables, the large raw tables (split into parts), slides and this website.</p>
+      <p><a class="btn" href="https://github.com/jyothikiran25/BTP_FPS_GAMERS" target="_blank" rel="noopener">Open the GitHub repository</a></p>
+      <ul class="clean small">
+        <li><code>VALORANT/</code> · <code>CS/CSGO/</code> · <code>CS/CS2/</code> — code, parameters, economic tiers, skill files</li>
+        <li><code>cross_game/econ_skill.py</code> — one pipeline for all three games</li>
+        <li><code>presentation/</code> — evaluation slides</li>
+      </ul></div>
+  </div>
+</section>
+</main>
+<footer>P Jyothikiran · S20240020318 · ECE, IIIT Sri City · <a href="https://github.com/jyothikiran25/BTP_FPS_GAMERS">github.com/jyothikiran25/BTP_FPS_GAMERS</a></footer>
+<div id="tip" class="tip" hidden></div>
+</body>
+</html>
