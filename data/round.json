@@ -1,0 +1,199 @@
+{
+"meta": {
+"map": "de_nuke",
+"round": 14,
+"t": "OG",
+"ct": "ALGO",
+"t_buy": "full",
+"ct_buy": "eco",
+"t_equip": 20250,
+"ct_equip": 1300,
+"winner": "CT",
+"spend": {
+"nukkye": [
+"ALGO",
+0,
+"Rifler"
+],
+"szejn": [
+"ALGO",
+500,
+"Rifler"
+],
+"aNdu": [
+"ALGO",
+0,
+"Rifler"
+],
+"anber": [
+"ALGO",
+0,
+"Rifler"
+],
+"rendy$ky": [
+"ALGO",
+0,
+"Rifler"
+],
+"arrozdoce": [
+"OG",
+3250,
+"Rifler"
+],
+"cadiaN": [
+"OG",
+3650,
+"AWPer"
+],
+"bodyy": [
+"OG",
+4000,
+"Rifler"
+],
+"spooke": [
+"OG",
+3700,
+"Entry"
+],
+"adamb": [
+"OG",
+3700,
+"Rifler"
+]
+}
+},
+"events": [
+{
+"k": "start",
+"t": 0.0,
+"ta": 5,
+"ca": 5,
+"a": "",
+"v": "",
+"as": "",
+"p": 0.0142,
+"pb": 0.0142
+},
+{
+"k": "kill",
+"t": 27.1,
+"ta": 5,
+"ca": 5,
+"a": "spooke",
+"v": "aNdu",
+"as": "T",
+"p": 0.0148,
+"pb": 0.0193
+},
+{
+"k": "kill",
+"t": 27.6,
+"ta": 5,
+"ca": 4,
+"a": "spooke",
+"v": "nukkye",
+"as": "T",
+"p": 0.0172,
+"pb": 0.0192
+},
+{
+"k": "kill",
+"t": 27.9,
+"ta": 5,
+"ca": 3,
+"a": "anber",
+"v": "spooke",
+"as": "CT",
+"p": 0.0236,
+"pb": 0.0184
+},
+{
+"k": "kill",
+"t": 29.5,
+"ta": 4,
+"ca": 3,
+"a": "adamb",
+"v": "rendy$ky",
+"as": "T",
+"p": 0.0207,
+"pb": 0.0341
+},
+{
+"k": "kill",
+"t": 29.9,
+"ta": 4,
+"ca": 2,
+"a": "adamb",
+"v": "anber",
+"as": "T",
+"p": 0.0056,
+"pb": 0.0158
+},
+{
+"k": "kill",
+"t": 42.6,
+"ta": 4,
+"ca": 1,
+"a": "szejn",
+"v": "arrozdoce",
+"as": "CT",
+"p": 0.0252,
+"pb": 0.007
+},
+{
+"k": "kill",
+"t": 56.2,
+"ta": 3,
+"ca": 1,
+"a": "szejn",
+"v": "adamb",
+"as": "CT",
+"p": 0.1046,
+"pb": 0.0487
+},
+{
+"k": "kill",
+"t": 76.2,
+"ta": 2,
+"ca": 1,
+"a": "szejn",
+"v": "bodyy",
+"as": "CT",
+"p": 0.2617,
+"pb": 0.0863
+},
+{
+"k": "plant",
+"t": 93.9,
+"ta": 1,
+"ca": 1,
+"a": "cadiaN",
+"v": "",
+"as": "T",
+"p": 0.1503,
+"pb": 0.1727
+},
+{
+"k": "kill",
+"t": 99.9,
+"ta": 1,
+"ca": 1,
+"a": "szejn",
+"v": "cadiaN",
+"as": "CT",
+"p": 0.8236,
+"pb": 0.1391
+},
+{
+"k": "defuse",
+"t": 115.7,
+"ta": 0,
+"ca": 1,
+"a": "szejn",
+"v": "",
+"as": "CT",
+"p": 1.0,
+"pb": 0.9965
+}
+]
+}

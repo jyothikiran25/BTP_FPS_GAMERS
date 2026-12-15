@@ -1,298 +1,269 @@
-/* Economic Performance Analysis — static site (data in ./data, built from the repo CSVs) */
-const CSS = getComputedStyle(document.documentElement);
-const V = n => CSS.getPropertyValue(n).trim();
-const COL = { s1: V('--series-1'), s2: V('--series-2'), s3: V('--series-3'), s4: V('--series-4'), s5: V('--series-5'),
-  good: V('--good'), avg: V('--avg'), low: V('--low'), txt: V('--text-primary'), txt2: V('--text-secondary'), grid: '#2a2b2f', accent: V('--accent') };
-const TIER = { Good: COL.good, Average: COL.avg, Low: COL.low };
-const ROLE_COL = { 'Entry Fragger': COL.s1, 'AWPer': COL.s2, 'Support': COL.s3, 'Lurker': COL.s4, 'Anchor': COL.s5,
-  'Duelist': COL.s1, 'Initiator': COL.s2, 'Controller': COL.s3, 'Sentinel': COL.s4 };
-const ROLE_ORDER = { csgo: ['Entry Fragger', 'AWPer', 'Support', 'Lurker', 'Anchor'], cs2: ['Entry Fragger', 'AWPer', 'Support', 'Lurker', 'Anchor'],
+/* Round economics: site logic. Data in ./data is built from the repo CSVs by cross_game/build_site_data.py */
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { ct: css('--ct'), t: css('--t'), cash: css('--cash'), hit: css('--hit'), avg: css('--avg'), paper: css('--paper'), dust: css('--dust'),
+  seam: css('--seam'), gun2: css('--gun-2'), r: [css('--r1'), css('--r2'), css('--r3'), css('--r4'), css('--r5')] };
+const TIER = { Good: C.cash, Average: C.avg, Low: C.hit };
+const ROLES = { csgo: ['Entry Fragger', 'AWPer', 'Support', 'Lurker', 'Anchor'], cs2: ['Entry Fragger', 'AWPer', 'Support', 'Lurker', 'Anchor'],
   valorant: ['Duelist', 'Initiator', 'Controller', 'Sentinel'] };
-const GNAME = { csgo: 'CS:GO', cs2: 'CS2', valorant: 'VALORANT' };
-const BUY_ORDER = ['pistol', 'eco', 'force', 'full'];
-
-const state = { game: 'csgo', data: {}, tl: {}, cross: null, charts: {}, sel: null, page: 'overview' };
+const ROLE_COL = { 'Entry Fragger': C.r[0], AWPer: C.r[1], Support: C.r[2], Lurker: C.r[3], Anchor: C.r[4], Duelist: C.r[0], Initiator: C.r[1], Controller: C.r[2], Sentinel: C.r[3] };
+const GN = { csgo: 'CS:GO', cs2: 'CS2', valorant: 'VALORANT' };
+const S = { game: 'csgo', data: {}, tl: {}, cross: null, charts: {}, sel: null };
 const $ = s => document.querySelector(s);
-const fmt = (x, d = 2, sign = false) => x == null || isNaN(x) ? '–' : (sign && x > 0 ? '+' : '') + Number(x).toFixed(d);
-const int = x => x == null ? '–' : Number(x).toLocaleString('en-US');
+const f = (x, d = 2, sign = false) => x == null || isNaN(x) ? '–' : (sign && x > 0 ? '+' : '') + Number(x).toFixed(d).replace('-', '−');
+const n0 = x => x == null ? '–' : Number(x).toLocaleString('en-US');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const get = async u => (await fetch(u)).json();
+const game = async g => S.data[g] ??= await get(`data/${g}.json`);
+const timelines = async g => S.tl[g] ??= await get(`data/${g}_timelines.json`);
+const cross = async () => S.cross ??= await get('data/cross.json');
 
-async function load(game) {
-  if (!state.data[game]) state.data[game] = await (await fetch(`data/${game}.json`)).json();
-  return state.data[game];
-}
-async function loadTl(game) {
-  if (!state.tl[game]) state.tl[game] = await (await fetch(`data/${game}_timelines.json`)).json();
-  return state.tl[game];
-}
-async function loadCross() { if (!state.cross) state.cross = await (await fetch('data/cross.json')).json(); return state.cross; }
+function chart(id, cfg) { S.charts[id]?.destroy(); const el = document.getElementById(id); if (el) S.charts[id] = new Chart(el, cfg); }
+const opts = (extra = {}) => Object.assign({ responsive: true, maintainAspectRatio: false, animation: { duration: reduced ? 0 : 400 },
+  transitions: { resize: { animation: { duration: 0 } } },
+  plugins: { legend: { display: false }, tooltip: { backgroundColor: '#11161a', borderColor: C.seam, borderWidth: 1, padding: 10, titleFont: { weight: '700' } } } }, extra);
+const ax = (title, extra = {}) => Object.assign({ grid: { color: 'rgba(58,70,79,.55)', drawTicks: false }, border: { display: false },
+  ticks: { color: C.dust, padding: 6 }, title: { display: !!title, text: title, color: C.dust } }, extra);
 
-function chart(id, cfg) {
-  if (state.charts[id]) state.charts[id].destroy();
-  const el = document.getElementById(id); if (!el) return;
-  state.charts[id] = new Chart(el, cfg);
-}
-function baseOpts(extra = {}) {
-  return Object.assign({ responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, transitions: { resize: { animation: { duration: 0 } } },
-    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#000', borderColor: '#333', borderWidth: 1, padding: 10 } } }, extra);
-}
-function axis(title, extra = {}) {
-  return Object.assign({ grid: { color: COL.grid, drawTicks: false }, border: { display: false }, ticks: { color: COL.txt2, padding: 6 },
-    title: { display: !!title, text: title, color: COL.txt2 } }, extra);
-}
-
-// ------------------------------------------------------------ navigation
-function show(page) {
-  state.page = page;
-  document.querySelectorAll('.page').forEach(p => p.classList.toggle('show', p.id === page));
-  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + page));
-  render();
-  window.scrollTo({ top: 0 });
-}
-window.addEventListener('hashchange', () => show((location.hash || '#overview').slice(1)));
-document.querySelectorAll('.game-switch button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.game-switch button').forEach(x => x.classList.toggle('on', x === b));
-  state.game = b.dataset.game; state.sel = null; render();
-}));
-
-async function render() {
-  document.querySelectorAll('.gname').forEach(e => e.textContent = '· ' + GNAME[state.game]);
-  const d = await load(state.game);
-  const fn = { overview: renderOverview, economy: renderEconomy, players: renderPlayers, skill: renderSkill, roles: renderRoles, crossgame: renderCross, method: () => {} }[state.page];
-  if (fn) await fn(d);
-}
-
-// ------------------------------------------------------------ overview
-function renderOverview(d) {
-  const c = d.counts, imp = d.impact_model, eco = d.econ_model;
-  $('#snapshot').innerHTML = `<table><tbody>
-    <tr><td>Player-rounds</td><td class="num">${int(c.player_rounds)}</td></tr>
-    <tr><td>Players (all / with 100+ rounds)</td><td class="num">${int(c.players_all)} / ${int(c.players_100)}</td></tr>
-    <tr><td>Players with a full 50-match window</td><td class="num">${int(c.full50)}</td></tr>
-    <tr><td>Impact model AUC (out-of-fold)</td><td class="num">${fmt(imp.lpm_auc_oof, 3)}</td></tr>
-    <tr><td>Economy-only AUC</td><td class="num">${fmt(imp.auc_oof_economy_only, 3)}</td></tr>
-    <tr><td>Share of per-round impact explained by economy (R²)</td><td class="num">${fmt(100 * eco.r2_oof, 1)}%</td></tr>
-    <tr><td>Above / below expected (95% CI)</td><td class="num">${int(c.sig['above expected (95% CI)'] || 0)} / ${int(c.sig['below expected (95% CI)'] || 0)}</td></tr>
-  </tbody></table>`;
-  const t = c.tiers;
-  chart('c-tiers', { type: 'bar', data: { labels: ['Good', 'Average', 'Low'], datasets: [{ data: [t.Good || 0, t.Average || 0, t.Low || 0],
-    backgroundColor: [COL.good, COL.avg, COL.low], borderRadius: 4, maxBarThickness: 60 }] },
-    options: baseOpts({ scales: { x: axis(), y: axis('players') } }) });
+/* ================= hero replay ================= */
+const NAMES = { T: 'OG', CT: 'ALGO' };
+async function replay() {
+  const R = await get('data/round.json'), ev = R.events;
+  const feed = $('#feed'), ctBar = $('#wp-ct'), clock = $('#r-clock');
+  const pips = (el, alive, total = 5) => { el.innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < alive ? '' : 'dead'}"></i>`).join(''); };
+  const setWP = p => { ctBar.style.width = (100 * p).toFixed(1) + '%';
+    $('#wp-ct-lab').textContent = `ALGO ${f(100 * p, 1)}%`; $('#wp-t-lab').textContent = `OG ${f(100 - 100 * p, 1)}%`; };
+  const clockAt = (t, plantT) => { if (plantT != null && t >= plantT) { const left = Math.max(0, 40 - (t - plantT)); clock.classList.add('bomb'); return `0:${String(Math.floor(left)).padStart(2, '0')}`; }
+    clock.classList.remove('bomb'); const left = Math.max(0, 115 - t); return `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`; };
+  const after = i => ev[i + 1] ? [ev[i + 1].ta, ev[i + 1].ca] : [ev[i].ta, ev[i].ca];
+  const line = (e, i) => {
+    const side = e.as === 'T' ? 'tt' : 'cc', vside = e.as === 'T' ? 'cc' : 'tt';
+    const d = 100 * (e.p - e.pb), cls = d >= 0 ? 'up' : 'down';
+    const txt = e.k === 'kill' ? `<span class="${side}">${esc(e.a)}</span><span class="act">killed</span><span class="${vside}">${esc(e.v)}</span>`
+      : e.k === 'plant' ? `<span class="${side}">${esc(e.a)}</span><span class="act">planted the bomb</span>`
+      : `<span class="${side}">${esc(e.a)}</span><span class="act">defused the bomb</span>`;
+    const m = Math.floor(e.t / 60), s = Math.floor(e.t % 60);
+    return `<li class="${Math.abs(d) >= 10 ? 'big' : ''}"><span class="ts">${m}:${String(s).padStart(2, '0')}</span><span class="who">${txt}</span><span class="d ${cls}" title="Change in ALGO's chance to win">ALGO ${f(d, 1, true)}</span></li>`;
+  };
+  const plantT = ev.find(e => e.k === 'plant')?.t;
+  let timer = null;
+  const run = () => {
+    clearTimeout(timer); feed.innerHTML = ''; pips($('#pips-t'), 5); pips($('#pips-ct'), 5); setWP(ev[0].p); clock.textContent = '1:55';
+    if (reduced) { ev.slice(1).forEach((e, i) => feed.insertAdjacentHTML('beforeend', line(e, i + 1)));
+      const [ta, ca] = after(ev.length - 1); pips($('#pips-t'), ta); pips($('#pips-ct'), ca); setWP(ev.at(-1).p); clock.textContent = clockAt(ev.at(-1).t, plantT); return; }
+    let i = 1;
+    const step = () => {
+      const e = ev[i]; feed.insertAdjacentHTML('beforeend', line(e, i));
+      const [ta, ca] = after(i); pips($('#pips-t'), ta); pips($('#pips-ct'), ca); setWP(e.p); clock.textContent = clockAt(e.t, plantT);
+      i++; if (i < ev.length) timer = setTimeout(step, Math.min(1900, Math.max(750, (ev[i].t - e.t) * 70)));
+    };
+    timer = setTimeout(step, 900);
+  };
+  $('#replay-btn').onclick = run;
+  run();
 }
 
-// ------------------------------------------------------------ economy
-function jitter(i) { const x = Math.sin(i * 12.9898) * 43758.5453; return (x - Math.floor(x) - 0.5) * 0.56; }
-function renderEconomy(d) {
-  const roles = ROLE_ORDER[state.game];
-  const pts = { Good: [], Average: [], Low: [] };
-  d.players.forEach(p => { const ri = roles.indexOf(p.r); if (ri < 0 || !pts[p.tier]) return;
-    pts[p.tier].push({ x: ri + jitter(p.i + 1), y: p.es, p }); });
-  const ds = ['Average', 'Low', 'Good'].map(k => ({ type: 'scatter', label: k, data: pts[k], backgroundColor: TIER[k] + 'cc',
-    pointRadius: state.game === 'valorant' ? 2.5 : 4, pointHoverRadius: 7, pointBorderColor: '#191919', pointBorderWidth: 1 }));
-  d.thresholds.forEach(t => { const ri = roles.indexOf(t.main_role); if (ri < 0) return;
-    ds.push({ type: 'scatter', showLine: true, label: 'thr', data: [{ x: ri - .4, y: t.p75 }, { x: ri + .4, y: t.p75 }], borderColor: COL.good, borderWidth: 2.5, pointRadius: 0, pointHitRadius: 0 });
-    ds.push({ type: 'scatter', showLine: true, label: 'thr', data: [{ x: ri - .4, y: t.p25 }, { x: ri + .4, y: t.p25 }], borderColor: COL.low, borderWidth: 2.5, pointRadius: 0, pointHitRadius: 0 }); });
-  chart('c-strip', { type: 'scatter', data: { datasets: ds }, options: baseOpts({
-    scales: { x: axis('', { min: -.6, max: roles.length - .4, grid: { display: false }, afterBuildTicks: ax => { ax.ticks = roles.map((_, i) => ({ value: i })); }, ticks: { color: COL.txt, callback: v => roles[v] ?? '' } }),
-      y: axis('economic efficiency (win-% pts / round)') },
-    plugins: { legend: { display: false }, tooltip: { filter: i => i.dataset.label !== 'thr', callbacks: {
-      label: i => { const p = i.raw.p; return [`${p.n}${p.t ? ' (' + p.t + ')' : ''}`, `${p.r} · ${p.tier}`, `EE ${fmt(p.es, 2, true)} · ${int(p.rd)} rounds`]; } } } },
-    onClick: (e, els) => { const el = els.find(x => state.charts['c-strip'].data.datasets[x.datasetIndex].label !== 'thr');
-      if (el) { const p = state.charts['c-strip'].data.datasets[el.datasetIndex].data[el.index].p; state.sel = p.i; location.hash = '#players'; } } }) });
+/* ================= action ledger ================= */
+function ledger(d) {
+  const w = d.impact_model.weights_win_prob_points_per_unit, g = k => w[k] || 0;
+  const rows = [['Defuse the bomb', g('defused_spike')], ['Win the opening duel', g('kills') + g('first_kill')], ['Plant the bomb', g('planted_spike')],
+    ['Kill', g('kills')], ['Kill that trades a teammate', g('kills') + g('trades')], ['Assist', g('assists')], ['Utility assist', g('util_assists')],
+    ['Lose the opening duel', g('deaths') + g('first_death')], ['Die', g('deaths')]].filter(r => Math.abs(r[1]) >= 0.05).sort((a, b) => b[1] - a[1]);
+  const M = 30;
+  $('#ledger').innerHTML = `<div class="hd">Action</div><div class="hd" style="text-align:right;padding-right:8px">Costs the team</div><div class="hd" style="padding-left:8px">Helps the team</div><div class="hd" style="text-align:right">Win-% pts</div>` +
+    rows.map(([k, v]) => `<div class="row"><div class="nm">${k}</div><div class="neg"><div class="bar-n" style="width:${v < 0 ? 100 * -v / M : 0}%"></div></div><div class="pos"><div class="bar-p" style="width:${v > 0 ? 100 * v / M : 0}%"></div></div><div class="val ${v >= 0 ? 'p' : 'n'}">${f(v, 1, true)}</div></div>`).join('');
+  $('#ledger-foot').textContent = `${GN[S.game]}: learned from ${n0(d.impact_model.team_rounds)} team-rounds; the model picks the round winner with out-of-fold AUC ${f(d.impact_model.lpm_auc_oof, 3)}. Opening-duel and trade rows combine the kill or death value with its extra term.` +
+    (S.game === 'cs2' ? ' The HLTV CS2 table has no plant or defuse events, so those rows are missing.' : '');
+}
 
-  $('#thr-table').innerHTML = `<table><thead><tr><th>Role</th><th class="num">Players</th><th class="num">Low ≤</th><th class="num">Median</th><th class="num">Good ≥</th></tr></thead><tbody>${
-    roles.map(r => d.thresholds.find(t => t.main_role === r)).filter(Boolean).map(t => `<tr><td>${esc(t.main_role)}</td><td class="num">${t.players}</td>
-    <td class="num" style="color:${COL.low}">${fmt(t.p25, 2, true)}</td><td class="num">${fmt(t.median, 2, true)}</td><td class="num" style="color:${COL.good}">${fmt(t.p75, 2, true)}</td></tr>`).join('')}</tbody></table>`;
-
-  const w = d.impact_model.weights_win_prob_points_per_unit;
-  const nm = { kills: 'Kill', deaths: 'Death', assists: 'Assist', first_kill: 'Opening kill (bonus)', first_death: 'Opening death (term)', trades: 'Trade kill',
-    death_traded: 'Death is traded (extra)', planted_spike: 'Plant', defused_spike: 'Defuse', util_assists: 'Utility assist' };
-  const ent = Object.entries(w).filter(([k, v]) => nm[k] && Math.abs(v) > 0.01).sort((a, b) => b[1] - a[1]);
-  chart('c-weights', { type: 'bar', data: { labels: ent.map(e => nm[e[0]]), datasets: [{ data: ent.map(e => e[1]),
-    backgroundColor: ent.map(e => e[1] >= 0 ? COL.s1 : COL.low), borderRadius: 4, maxBarThickness: 22 }] },
-    options: baseOpts({ indexAxis: 'y', scales: { x: axis('win-% points per action'), y: axis('', { grid: { display: false }, ticks: { color: COL.txt } }) },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: i => `${fmt(i.raw, 1, true)} win-% points` } } } }) });
-
+/* ================= money ================= */
+function money(d) {
+  const r2 = 100 * d.econ_model.r2_oof, imp = d.impact_model;
+  $('#explain').innerHTML = `<div class="big-line">${f(r2, 1)}%</div>
+    <p>of the round-to-round variation in a ${GN[S.game]} player's impact is explained by money and context. The remaining ${f(100 - r2, 0)}% is the player, the opponents and luck.</p>
+    <div class="share" aria-hidden="true"><div class="a" style="width:${r2}%"></div><div class="b"></div></div>
+    <div class="share-lab"><span>Money and context</span><span>Everything else</span></div>
+    <p style="margin-top:22px">Knowing only the equipment gap and side predicts who wins a round with AUC <b>${f(imp.auc_oof_economy_only, 3)}</b>. Knowing what the players did raises it to <b>${f(imp.lpm_auc_oof, 3)}</b>.</p>`;
   const sel = $('#bt-role');
-  if (sel.dataset.game !== state.game) { sel.innerHTML = roles.map(r => `<option>${r}</option>`).join(''); sel.dataset.game = state.game; sel.onchange = () => drawBuy(d); }
-  drawBuy(d);
-  $('#img-spend').src = `assets/${state.game}_spend_vs_impact.png`;
+  if (sel.dataset.g !== S.game) { sel.innerHTML = ROLES[S.game].map(r => `<option>${r}</option>`).join(''); sel.dataset.g = S.game; }
+  sel.onchange = () => buy(d); buy(d);
 }
-function drawBuy(d) {
-  const role = $('#bt-role').value;
-  const rows = BUY_ORDER.map(b => d.buytype.find(x => x.main_role === role && x.own_buy === b)).filter(Boolean);
-  chart('c-buy', { type: 'bar', data: { labels: rows.map(r => r.own_buy), datasets: [
-    { label: 'Actual impact', data: rows.map(r => r.mean_rir), backgroundColor: COL.s1, borderRadius: 4, maxBarThickness: 46 },
-    { label: 'Expected for that money', data: rows.map(r => r.mean_expected), backgroundColor: COL.s2, borderRadius: 4, maxBarThickness: 46 }] },
-    options: baseOpts({ scales: { x: axis('buy type', { grid: { display: false }, ticks: { color: COL.txt } }), y: axis('Round Impact Rating (win-% pts)') },
-      plugins: { legend: { display: true, labels: { color: COL.txt2, boxWidth: 12 } }, tooltip: { callbacks: { label: i => `${i.dataset.label}: ${fmt(i.raw, 2, true)}` } } } }) });
-  $('#bt-table').innerHTML = `<table><thead><tr><th>Buy</th><th class="num">Rounds</th><th class="num">Mean spend</th><th class="num">Win %</th><th class="num">Actual</th><th class="num">Expected</th></tr></thead><tbody>${
-    rows.map(r => `<tr><td>${r.own_buy}</td><td class="num">${int(r.rounds)}</td><td class="num">${int(Math.round(r.mean_spend))}</td><td class="num">${fmt(r.win_pct, 1)}</td><td class="num">${fmt(r.mean_rir, 2, true)}</td><td class="num">${fmt(r.mean_expected, 2, true)}</td></tr>`).join('')}</tbody></table>`;
+function buy(d) {
+  const role = $('#bt-role').value, order = ['pistol', 'eco', 'force', 'full'];
+  const rows = order.map(b => d.buytype.find(x => x.main_role === role && x.own_buy === b)).filter(Boolean);
+  chart('c-buy', { type: 'bar', data: { labels: rows.map(r => r.own_buy[0].toUpperCase() + r.own_buy.slice(1)), datasets: [
+      { label: 'Actual impact', data: rows.map(r => r.mean_rir), backgroundColor: C.ct, borderRadius: 3, maxBarThickness: 44 },
+      { label: 'Expected for that money', data: rows.map(r => r.mean_expected), backgroundColor: C.t, borderRadius: 3, maxBarThickness: 44 }] },
+    options: opts({ scales: { x: ax('', { grid: { display: false }, ticks: { color: C.paper } }), y: ax('Round Impact Rating') },
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: C.dust, boxWidth: 12, boxHeight: 12 } },
+        tooltip: { callbacks: { label: i => `${i.dataset.label}: ${f(i.raw, 2, true)}` } } } }) });
+  $('#bt-table').innerHTML = `<table><thead><tr><th>Buy</th><th class="n">Rounds</th><th class="n">Average spend</th><th class="n">Rounds won</th></tr></thead><tbody>${
+    rows.map(r => `<tr><td>${r.own_buy}</td><td class="n">${n0(r.rounds)}</td><td class="n">$${n0(Math.round(r.mean_spend))}</td><td class="n">${f(r.win_pct, 1)}%</td></tr>`).join('')}</tbody></table>`;
 }
 
-// ------------------------------------------------------------ players
-function renderPlayers(d) {
-  const roles = ROLE_ORDER[state.game];
-  const rs = $('#p-role');
-  if (rs.dataset.game !== state.game) {
-    rs.innerHTML = '<option value="">All roles</option>' + roles.map(r => `<option>${r}</option>`).join(''); rs.dataset.game = state.game;
-    $('#p-list').innerHTML = d.players.map(p => `<option value="${esc(p.n)}">`).join('');
-    $('#p-search').value = '';
+/* ================= roles ================= */
+async function roles() {
+  const x = await cross(), cols = x.role_medians.columns, rows = x.role_medians.rows;
+  const val = (p, r) => { const row = rows.find(z => z[0] === p); return row ? row[cols.indexOf(r)] : null; };
+  const others = (p, r) => cols.filter(c => c !== 'Unnamed: 0' && c !== 'nan' && c !== r && !(r.startsWith('Support') && c.startsWith('Support'))).map(c => val(p, c)).filter(v => v != null);
+  const rng = a => `${f(Math.min(...a), a[0] > 50 ? 0 : 1)}–${f(Math.max(...a), a[0] > 50 ? 0 : 1)}`;
+  const cards = [
+    ['Entry Fragger', 'rifle', 'AK-47', 2700, 'First through the door on attack. Takes the opening duel so the rest of the team can trade and take space.', 'entry_first_engagement_pct', '%', 'of rounds in the first fight', 'Takes at least a quarter of the team\'s opening duels.'],
+    ['AWPer', 'sniper', 'AWP', 4750, 'Carries the most expensive gun in the game. Holds long angles and turns one shot into one kill.', 'awp_usage_pct', '%', 'of rounds with the AWP', 'AWP in hand in at least 40% of rounds.'],
+    ['Support', 'flash', 'Flashbang', 200, 'Spends on utility instead of frags. Blinds defenders for the entry and trades kills.', 'sup_flashes_per_round', '', 'flashes per round', 'Everyone who is not one of the others, split by a support score.'],
+    ['Lurker', 'pistol', 'Sidearm', 500, 'Plays alone on the far side of the map, catching rotations from behind and reporting what the defence does.', 'lurk_avg_dist_teammates', ' u', 'from the nearest teammates', 'At least 1.25 times the team\'s median distance to teammates in the first minute.'],
+    ['Anchor', 'rifle_ct', 'M4A1-S', 2900, 'Holds one bombsite on defence, often alone, and delays the attack until help rotates in.', 'anchor_site_occupancy_pct', '%', 'of mid-round time on the site', 'Within 700 units of a site in half the samples between 15 and 35 seconds.']];
+  const sigRole = { 'Support': 'Support (utility)' };
+  $('#role-cards').innerHTML = cards.map(([r, w, gun, price, desc, p, u, lab, rule]) => {
+    const rc = sigRole[r] || r, v = val(p, rc), o = others(p, rc);
+    const dec = v > 50 ? 0 : (v < 5 ? 2 : 1);
+    return `<article class="role"><span class="swatch" style="background:${ROLE_COL[r]}"></span><h3>${r}</h3>${WEAPONS[w]}
+      <div class="price"><span>${gun}</span><b>$${n0(price)}</b></div><p>${desc}</p>
+      <div class="sig"><strong>${f(v, dec)}${u}</strong><span>${lab}<br>other roles ${rng(o)}${u}</span></div>
+      <div class="rule-t">${rule}</div></article>`;
+  }).join('');
+}
+
+/* ================= tiers ================= */
+const jit = i => { const x = Math.sin(i * 12.9898) * 43758.5453; return (x - Math.floor(x) - .5) * .58; };
+function tiers(d) {
+  const roles = ROLES[S.game], pts = { Good: [], Average: [], Low: [] };
+  d.players.forEach(p => { const k = roles.indexOf(p.r); if (k >= 0 && pts[p.tier]) pts[p.tier].push({ x: k + jit(p.i + 1), y: p.es, p }); });
+  const ds = ['Average', 'Low', 'Good'].map(k => ({ type: 'scatter', label: k, data: pts[k], backgroundColor: TIER[k], pointRadius: S.game === 'valorant' ? 2.4 : 4.2,
+    pointHoverRadius: 8, pointBorderColor: C.gun2, pointBorderWidth: 1 }));
+  d.thresholds.forEach(t => { const k = roles.indexOf(t.main_role); if (k < 0) return;
+    [[t.p75, C.cash], [t.p25, C.hit]].forEach(([y, c]) => ds.push({ type: 'scatter', showLine: true, label: 'thr', data: [{ x: k - .42, y }, { x: k + .42, y }], borderColor: c, borderWidth: 2.5, pointRadius: 0, pointHitRadius: 0 })); });
+  chart('c-strip', { type: 'scatter', data: { datasets: ds }, options: opts({
+    scales: { x: ax('', { min: -.6, max: roles.length - .4, grid: { display: false }, afterBuildTicks: a => { a.ticks = roles.map((_, i) => ({ value: i })); },
+        ticks: { color: C.paper, font: { size: 14, weight: '600' }, callback: v => roles[v] ?? '' } }),
+      y: ax('Economic efficiency, win-% points per round') },
+    plugins: { legend: { display: false }, tooltip: { filter: i => i.dataset.label !== 'thr', callbacks: {
+      title: it => it[0].raw.p.n, label: i => { const p = i.raw.p; return [`${p.r}${p.t ? ', ' + p.t : ''}`, `${p.tier}: ${f(p.es, 2, true)} per round`, `${n0(p.rd)} rounds`]; } } } },
+    onClick: (e, els) => { const el = els.find(z => S.charts['c-strip'].data.datasets[z.datasetIndex].label !== 'thr'); if (!el) return;
+      S.sel = S.charts['c-strip'].data.datasets[el.datasetIndex].data[el.index].p.i; players(d); document.getElementById('players').scrollIntoView(); } }) });
+  $('#thr-table').innerHTML = `<table><thead><tr><th>Role</th><th class="n">Players</th><th class="n">Low at or below</th><th class="n">Median</th><th class="n">Good at or above</th></tr></thead><tbody>${
+    roles.map(r => d.thresholds.find(t => t.main_role === r)).filter(Boolean).map(t => `<tr><td><span style="color:${ROLE_COL[t.main_role]}">●</span> ${t.main_role}</td><td class="n">${t.players}</td>
+      <td class="n" style="color:${C.hit}">${f(t.p25, 2, true)}</td><td class="n">${f(t.median, 2, true)}</td><td class="n" style="color:${C.cash}">${f(t.p75, 2, true)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ================= players ================= */
+function players(d) {
+  const roles = ROLES[S.game], rs = $('#p-role');
+  if (rs.dataset.g !== S.game) {
+    rs.innerHTML = '<option value="">Any</option>' + roles.map(r => `<option>${r}</option>`).join(''); rs.dataset.g = S.game;
+    $('#p-list').innerHTML = d.players.map(p => `<option value="${esc(p.n)}">`).join(''); $('#p-search').value = '';
+    $('#p-search').placeholder = S.game === 'valorant' ? 'Player V-0001…' : 's1mple, ZywOo, NAVI…';
   }
-  ['#p-role', '#p-tier', '#p-sort'].forEach(s => $(s).onchange = () => drawList(d));
-  $('#p-search').oninput = () => drawList(d);
-  drawList(d);
-  if (state.sel == null) state.sel = d.players[0].i;
-  drawPlayer(d, state.sel);
+  ['#p-role', '#p-tier', '#p-sort'].forEach(s => $(s).onchange = () => list(d));
+  $('#p-search').oninput = () => list(d);
+  if (S.sel == null || !d.players.find(p => p.i === S.sel)) S.sel = (d.players.find(p => p.n === 's1mple') || d.players[0]).i;
+  list(d); card(d, S.sel);
 }
-function drawList(d) {
-  const q = $('#p-search').value.trim().toLowerCase(), role = $('#p-role').value, tier = $('#p-tier').value, sort = $('#p-sort').value;
-  let L = d.players.filter(p => (!q || p.n.toLowerCase().includes(q) || (p.t || '').toLowerCase().includes(q)) && (!role || p.r === role) && (!tier || p.tier === tier));
-  L = L.slice().sort((a, b) => (b[sort] ?? -1e9) - (a[sort] ?? -1e9));
-  const shown = L.slice(0, 150);
-  $('#p-table').innerHTML = `<table><thead><tr><th>#</th><th>Player</th><th>Role</th><th class="num">EE</th><th>Tier</th></tr></thead><tbody>${
-    shown.map((p, k) => `<tr class="click${p.i === state.sel ? ' sel' : ''}" data-i="${p.i}"><td class="muted">${k + 1}</td><td><b>${esc(p.n)}</b><br><span class="muted" style="font-size:12px">${esc(p.t)}</span></td>
-    <td style="font-size:13px"><span style="color:${ROLE_COL[p.r] || COL.txt2}">●</span> ${esc(p.r)}${p.igl ? ' · IGL' : ''}</td><td class="num">${fmt(p.es, 2, true)}</td><td><span class="badge ${p.tier}">${p.tier}</span></td></tr>`).join('')}</tbody></table>
-    <p class="note" style="padding:0 8px">${L.length} player${L.length === 1 ? '' : 's'} match${L.length > 150 ? ' · showing the first 150' : ''}. Players with 100+ rounds.</p>`;
-  document.querySelectorAll('#p-table tr.click').forEach(tr => tr.onclick = () => { state.sel = +tr.dataset.i; drawList(d); drawPlayer(d, state.sel); });
-  if (q && L.length && L[0].n.toLowerCase() === q) { state.sel = L[0].i; drawPlayer(d, state.sel); }
+function list(d) {
+  const q = $('#p-search').value.trim().toLowerCase(), role = $('#p-role').value, tier = $('#p-tier').value, k = $('#p-sort').value;
+  const L = d.players.filter(p => (!q || p.n.toLowerCase().includes(q) || (p.t || '').toLowerCase().includes(q)) && (!role || p.r === role) && (!tier || p.tier === tier))
+    .sort((a, b) => (b[k] ?? -1e9) - (a[k] ?? -1e9));
+  const col = { es: ['Efficiency', p => f(p.es, 2, true)], sa: ['Skill', p => f(p.sa, 1)], ipk: ['Per $1k', p => f(p.ipk, 2, true)], rd: ['Rounds', p => n0(p.rd)] }[k];
+  $('#p-table').innerHTML = `<table><thead><tr><th>Player</th><th>Role</th><th class="n">${col[0]}</th><th>Tier</th></tr></thead><tbody>${
+    L.slice(0, 200).map(p => `<tr class="pick${p.i === S.sel ? ' sel' : ''}" data-i="${p.i}" tabindex="0"><td><b>${esc(p.n)}</b>${p.t ? `<div class="tm">${esc(p.t)}</div>` : ''}</td>
+      <td><span style="color:${ROLE_COL[p.r]}">●</span> ${esc(p.r)}${p.igl ? ', IGL' : ''}</td><td class="n">${col[1](p)}</td><td><span class="tier ${p.tier}">${p.tier}</span></td></tr>`).join('')}</tbody></table>
+    <div class="more">${L.length ? `${n0(L.length)} player${L.length === 1 ? '' : 's'}${L.length > 200 ? ', first 200 shown' : ''}` : 'No player matches. Clear the search or pick another role or tier.'}</div>`;
+  document.querySelectorAll('#p-table tr.pick').forEach(tr => { const go = () => { S.sel = +tr.dataset.i; list(d); card(d, S.sel); };
+    tr.onclick = go; tr.onkeydown = e => { if (e.key === 'Enter') go(); }; });
+  const exact = L.find(p => p.n.toLowerCase() === q); if (q && exact && exact.i !== S.sel) { S.sel = exact.i; list(d); card(d, S.sel); }
 }
-async function drawPlayer(d, i) {
+async function card(d, i) {
   const p = d.players.find(x => x.i === i); if (!p) return;
-  const thr = d.thresholds.find(t => t.main_role === p.r) || {};
-  const sthr = d.skill_thresholds.find(t => t.main_role === p.r) || {};
-  // position of EE on a scale spanning the role's spread
-  const lo = Math.min(thr.p25 - 1.2 * (thr.p75 - thr.p25), p.es), hi = Math.max(thr.p75 + 1.2 * (thr.p75 - thr.p25), p.es);
-  const pos = v => 100 * (v - lo) / (hi - lo);
-  const trendTxt = p.tr ? `${p.tr}${p.tc != null ? ` (${fmt(p.tc, 1, true)} over window, p = ${fmt(p.tp, 3)}, FDR q = ${fmt(p.tq, 2)})` : ''}` : '–';
+  const th = d.thresholds.find(t => t.main_role === p.r) || {}, sth = d.skill_thresholds.find(t => t.main_role === p.r) || {};
+  const span = th.p75 - th.p25, lo = Math.min(th.p25 - 1.4 * span, p.es - .2), hi = Math.max(th.p75 + 1.4 * span, p.es + .2), at = v => 100 * (v - lo) / (hi - lo);
+  const trend = p.tr && !p.tr.startsWith('Insufficient') ? `${p.tr} over the window (${f(p.tc, 1, true)} points, p = ${f(p.tp, 3)}; after correcting for multiple players, q = ${f(p.tq, 2)}).` : 'Too few matches for a trend test.';
   $('#p-card').innerHTML = `
-    <div class="pc-head"><div><div class="pc-name">${esc(p.n)}</div>
-      <div class="pc-meta">${esc(p.t || 'no team listed')} · <span style="color:${ROLE_COL[p.r] || COL.txt}">●</span> ${esc(p.r)}${p.igl ? ' · IGL' : ''} · ${int(p.m)} matches · ${int(p.rd)} rounds · ${p.d0 || ''} → ${p.d1 || ''}</div></div>
-      <div style="text-align:right"><span class="badge ${p.tier}">${p.tier} economic performer</span><div class="muted" style="font-size:12px;margin-top:6px">${p.pct != null ? 'percentile in role: ' + p.pct : ''}</div></div></div>
-    <div class="bar-scale" aria-label="Economic efficiency against role thresholds">
-      <div class="track" style="background:linear-gradient(90deg, ${COL.low} 0 ${pos(thr.p25)}%, #555 ${pos(thr.p25)}% ${pos(thr.p75)}%, ${COL.good} ${pos(thr.p75)}% 100%)"></div>
-      <div class="mark" style="left:${pos(p.es)}%"></div>
-      <div class="lab" style="left:${pos(thr.p25)}%">Low ≤ ${fmt(thr.p25, 2, true)}</div>
-      <div class="lab" style="left:${pos(thr.p75)}%">Good ≥ ${fmt(thr.p75, 2, true)}</div>
-      <div class="lab" style="left:${pos(p.es)}%;top:-14px;color:#fff;font-weight:700">${fmt(p.es, 2, true)}</div></div>
-    <div class="kv">
-      <div><b>${fmt(p.es, 2, true)}</b><span>economic efficiency (shrunk), win-% pts/round</span></div>
-      <div><b>${fmt(p.lo, 2, true)} … ${fmt(p.hi, 2, true)}</b><span>95% CI · ${esc(p.sig)}</span></div>
-      <div><b>${fmt(p.rir, 2, true)}</b><span>actual impact / round (expected ${fmt(p.exp, 2, true)})</span></div>
-      <div><b>${fmt(p.ipk, 2, true)}</b><span>impact per $1000 spent</span></div>
-      <div><b>${int(p.sp)}</b><span>mean spend / round</span></div>
-      <div><b>${fmt(p.fb, 0)}% · ${fmt(p.fo, 0)}% · ${fmt(p.eb, 0)}%</b><span>full · force · eco rounds</span></div>
-      <div><b>${fmt(p.eef, 2, true)} / ${fmt(p.eeo, 2, true)} / ${fmt(p.eee, 2, true)}</b><span>EE on full / force / eco</span></div>
-      <div><b>${fmt(p.w, 1)}%</b><span>round win rate</span></div>
-    </div>
-    <h3>Skill over the last ${p.sw || 0} match${p.sw === 1 ? '' : 'es'}</h3>
-    <div class="kv">
-      <div><b>${fmt(p.sa, 1)}</b><span>skill average (100 = role avg) · ${esc(p.lvl || '')}</span></div>
-      <div><b>${fmt(p.sl, 1)} … ${fmt(p.sh, 1)}</b><span>95% CI of the average</span></div>
-      <div><b>${fmt(p.ew, 1)}</b><span>latest weighted form (EWMA)</span></div>
-      <div><b>${fmt(p.fc, 1, true)}</b><span>recent vs early form</span></div>
-    </div>
-    <p class="muted" style="margin:0 0 8px">Trend: ${esc(trendTxt)} · Change point: ${p.cp ? 'flagged before correction' : 'none'}${p.cq != null ? ` (FDR q = ${fmt(p.cq, 2)})` : ''}</p>
-    <div class="chart-box md"><canvas id="c-tl" role="img" aria-label="Skill Index per match with rolling average and EWMA"></canvas></div>`;
-  const tl = (await loadTl(state.game))[String(p.i)];
-  if (!tl) return;
-  const n = tl.s.length, labels = tl.s.map((_, k) => k + 1);
-  const flat = v => labels.map(() => v);
-  chart('c-tl', { type: 'line', data: { labels, datasets: [
-    { label: 'Match Skill Index', data: tl.s, showLine: false, pointRadius: 4, pointBackgroundColor: '#8a8a8a', pointBorderColor: '#191919', borderColor: '#8a8a8a' },
-    { label: '10-match rolling average', data: tl.ro, borderColor: COL.s1, borderWidth: 2, pointRadius: 0, tension: .25, spanGaps: true },
-    { label: 'EWMA form', data: tl.ew, borderColor: COL.s2, borderWidth: 2, pointRadius: 0, tension: .25 },
-    { label: 'Role Good line', data: flat(sthr.skill_good_threshold), borderColor: COL.good, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
-    { label: 'Role Low line', data: flat(sthr.skill_low_threshold), borderColor: COL.low, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 }] },
-    options: baseOpts({ interaction: { mode: 'index', intersect: false },
-      scales: { x: axis('match in window', { grid: { display: false } }), y: axis('Skill Index') },
-      plugins: { legend: { display: true, labels: { color: COL.txt2, boxWidth: 12 } }, tooltip: { callbacks: {
-        title: it => { const k = it[0].dataIndex; return `Match ${k + 1} · ${tl.d[k]} · ${tl.mp[k] || ''}`; },
-        afterTitle: it => { const k = it[0].dataIndex; return `K/D ${tl.k[k]}/${tl.de[k]} · EE ${fmt(tl.ee[k], 2, true)}`; },
-        label: i => i.datasetIndex > 2 ? null : `${i.dataset.label}: ${fmt(i.raw, 1)}` } } } }) });
+    <div class="pc-top"><div><div class="pc-name">${esc(p.n)}</div>
+      <div class="pc-sub">${p.t ? esc(p.t) + ', ' : ''}<span style="color:${ROLE_COL[p.r]}">${esc(p.r)}</span>${p.igl ? ' and in-game leader' : ''}. ${n0(p.m)} matches, ${n0(p.rd)} rounds${p.d0 ? `, ${p.d0} to ${p.d1}` : ''}.</div></div>
+      <div class="verdict"><span class="tier ${p.tier}">${p.tier}</span><small>economic performer${p.pct != null ? `, ${p.pct}th percentile among ${p.r}s` : ''}</small></div></div>
+    <div class="scale" role="img" aria-label="Economic efficiency ${f(p.es, 2, true)} against the ${p.r} thresholds">
+      <div class="trk" style="background:linear-gradient(90deg, ${C.hit} 0 ${at(th.p25)}%, #4a565e ${at(th.p25)}% ${at(th.p75)}%, ${C.cash} ${at(th.p75)}% 100%)"></div>
+      <div class="you" style="left:${at(p.es)}%"></div><div class="lb you-l" style="left:${at(p.es)}%">${f(p.es, 2, true)}</div>
+      <div class="lb" style="left:${at(th.p25)}%">Low line ${f(th.p25, 2, true)}</div><div class="lb" style="left:${at(th.p75)}%">Good line ${f(th.p75, 2, true)}</div></div>
+    <div class="stats">
+      <div><b>${f(p.rir, 2, true)}</b><span>impact per round, against ${f(p.exp, 2, true)} expected</span></div>
+      <div><b>${f(p.lo, 2, true)} to ${f(p.hi, 2, true)}</b><span>95% interval: ${esc(p.sig)}</span></div>
+      <div><b>$${n0(p.sp)}</b><span>average spend per round</span></div>
+      <div><b>${f(p.ipk, 2, true)}</b><span>impact per $1,000 spent</span></div>
+      <div><b>${f(p.eef, 2, true)}</b><span>efficiency on full buys</span></div>
+      <div><b>${f(p.eeo, 2, true)}</b><span>efficiency on force buys</span></div>
+      <div><b>${f(p.eee, 2, true)}</b><span>efficiency on ecos</span></div>
+      <div><b>${f(p.w, 1)}%</b><span>rounds won</span></div></div>
+    <h3>Last ${p.sw || 0} match${p.sw === 1 ? '' : 'es'}: skill ${f(p.sa, 1)} (${f(p.sl, 1)} to ${f(p.sh, 1)})</h3>
+    <p class="pc-trend">${trend} ${p.cp ? 'A change point was flagged before correction.' : 'No change point.'}</p>
+    <div class="chart md"><canvas id="c-tl" role="img" aria-label="Skill Index per match with 10-match rolling average and weighted form"></canvas></div>`;
+  const tl = (await timelines(S.game))[String(p.i)]; if (!tl) return;
+  const lab = tl.s.map((_, k) => k + 1), flat = v => lab.map(() => v);
+  chart('c-tl', { type: 'line', data: { labels: lab, datasets: [
+      { label: 'Match', data: tl.s, showLine: false, pointRadius: 3.5, pointBackgroundColor: '#8b98a0', pointBorderColor: C.gun2, borderColor: '#8b98a0' },
+      { label: '10-match average', data: tl.ro, borderColor: C.ct, borderWidth: 2.2, pointRadius: 0, tension: .3, spanGaps: true },
+      { label: 'Weighted form', data: tl.ew, borderColor: C.t, borderWidth: 2, pointRadius: 0, tension: .3 },
+      { label: `${p.r} good line`, data: flat(sth.skill_good_threshold), borderColor: C.cash, borderDash: [5, 4], borderWidth: 1.4, pointRadius: 0 },
+      { label: `${p.r} low line`, data: flat(sth.skill_low_threshold), borderColor: C.hit, borderDash: [5, 4], borderWidth: 1.4, pointRadius: 0 }] },
+    options: opts({ interaction: { mode: 'index', intersect: false }, scales: { x: ax('Match', { grid: { display: false } }), y: ax('Skill Index') },
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: C.dust, boxWidth: 12, boxHeight: 2 } }, tooltip: { callbacks: {
+        title: it => { const k = it[0].dataIndex; return `Match ${k + 1}, ${tl.mp[k] || ''} (${tl.d[k]})`; },
+        afterTitle: it => { const k = it[0].dataIndex; return `${tl.k[k]} kills, ${tl.de[k]} deaths, efficiency ${f(tl.ee[k], 2, true)}`; },
+        label: i => i.datasetIndex > 2 ? null : `${i.dataset.label}: ${f(i.raw, 1)}` } } } }) });
 }
 
-// ------------------------------------------------------------ skill
-function renderSkill(d) {
+/* ================= form ================= */
+function form(d) {
   const c = d.counts, t = c.trend || {};
-  $('#skill-tiles').innerHTML = `
-    <div class="tile"><div class="big">${int(c.n20)}</div><div class="lbl">players with 20+ matches in window</div></div>
-    <div class="tile"><div class="big">${int(c.full50)}</div><div class="lbl">players with a full 50-match window</div></div>
-    <div class="tile"><div class="big">${int((t.Improving || 0) + (t.Declining || 0))}</div><div class="lbl">trends flagged before correction</div></div>
-    <div class="tile"><div class="big">${int(c.cp_uncorrected)}</div><div class="lbl">change points flagged before correction</div></div>
-    <div class="tile"><div class="big">${int(c.cp_fdr)}</div><div class="lbl">change points after FDR correction</div></div>`;
+  $('#form-counts').innerHTML = `<div><strong>${n0(c.n20)}</strong><span>${GN[S.game]} players with 20+ matches in their window</span></div>
+    <div><strong>${n0((t.Improving || 0) + (t.Declining || 0))}</strong><span>trends flagged before correction</span></div>
+    <div><strong>${n0(c.cp_uncorrected)}</strong><span>change points flagged before correction</span></div>
+    <div class="zero"><strong>${n0(c.cp_fdr)}</strong><span>change points that survive correction</span></div>`;
   chart('c-trend', { type: 'bar', data: { labels: ['Improving', 'Stable', 'Declining'], datasets: [{ data: [t.Improving || 0, t.Stable || 0, t.Declining || 0],
-    backgroundColor: [COL.good, COL.avg, COL.low], borderRadius: 4, maxBarThickness: 60 }] }, options: baseOpts({ scales: { x: axis('', { grid: { display: false }, ticks: { color: COL.txt } }), y: axis('players') } }) });
-  const vals = d.players.filter(p => p.sw >= 20 && p.sa != null).map(p => p.sa);
-  const bins = []; for (let b = 80; b < 120; b += 2.5) bins.push(b);
-  const counts = bins.map(b => vals.filter(v => v >= b && v < b + 2.5).length);
-  chart('c-skillhist', { type: 'bar', data: { labels: bins.map(b => b.toFixed(1)), datasets: [{ data: counts, backgroundColor: COL.s1, borderRadius: 3, categoryPercentage: 1, barPercentage: .92 }] },
-    options: baseOpts({ scales: { x: axis('window-average Skill Index', { grid: { display: false } }), y: axis('players') },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { title: it => `${it[0].label} – ${(+it[0].label + 2.5).toFixed(1)}`, label: i => `${i.raw} players` } } } }) });
+    backgroundColor: [C.cash, C.avg, C.hit], borderRadius: 3, maxBarThickness: 70 }] },
+    options: opts({ scales: { x: ax('', { grid: { display: false }, ticks: { color: C.paper } }), y: ax('Players') } }) });
+  const v = d.players.filter(p => p.sw >= 20 && p.sa != null).map(p => p.sa), bins = [];
+  for (let b = 82.5; b < 120; b += 2.5) bins.push(b);
+  chart('c-hist', { type: 'bar', data: { labels: bins.map(b => f(b, 1)), datasets: [{ data: bins.map(b => v.filter(x => x >= b && x < b + 2.5).length),
+    backgroundColor: C.ct, borderRadius: 2, categoryPercentage: 1, barPercentage: .9 }] },
+    options: opts({ scales: { x: ax('Average Skill Index over the window', { grid: { display: false } }), y: ax('Players') },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { title: it => `${it[0].label} to ${f(+it[0].label + 2.5, 1)}`, label: i => `${i.raw} players` } } } }) });
 }
 
-// ------------------------------------------------------------ roles
-const ROLE_TEXT = {
-  csgo: [['Entry Fragger', 'First through the door on attack: takes the opening duel to make space.', 'Rule: ≥25% of team opening duels / highest entry share'],
-    ['AWPer', 'The team sniper with the most expensive gun ($4,750); holds long angles and gets picks.', 'Rule: AWP in hand in ≥40% of rounds'],
-    ['Support', 'Throws flashes, smokes and molotovs for teammates and trades kills.', 'Rule: everyone else; split by a support score'],
-    ['Lurker', 'Plays alone away from the team to catch rotations and gather information.', 'Rule: ≥1.25× team median distance to teammates in first 60 s'],
-    ['Anchor', 'Holds one bombsite on defence, often alone, until help rotates in.', 'Rule: within 700 units of a site in ≥50% of samples at 15–35 s'],
-    ['IGL (flag)', 'In-game leader who calls strategy; also plays one of the roles above.', 'Rule: list of 27 known IGLs (pley.gg 2026)']],
-  valorant: [['Duelist', 'Takes first contact and entry kills.', 'Role from the most-played agent'], ['Initiator', 'Gathers information and sets up fights with abilities.', 'Role from the most-played agent'],
-    ['Controller', 'Blocks vision with smokes and controls space.', 'Role from the most-played agent'], ['Sentinel', 'Locks down sites and watches flanks.', 'Role from the most-played agent']] };
-async function renderRoles(d) {
-  const txt = ROLE_TEXT[state.game === 'valorant' ? 'valorant' : 'csgo'];
-  $('#role-cards').innerHTML = txt.map(r => `<div class="card role-card"><h3><span style="color:${ROLE_COL[r[0]] || COL.accent}">●</span> ${r[0]}</h3><p>${r[1]}</p><div class="rule">${r[2]}</div></div>`).join('');
-  const x = await loadCross();
-  const cols = x.role_medians.columns, rows = x.role_medians.rows;
-  const get = (param, role) => { const r = rows.find(r => r[0] === param); return r ? r[cols.indexOf(role)] : null; };
-  const SIG = [['AWPer', 'awp_usage_pct', 'AWP usage (% of rounds)', '%'], ['Entry Fragger', 'entry_first_engagement_pct', 'first engagements (% of rounds)', '%'],
-    ['Lurker', 'lurk_avg_dist_teammates', 'distance to teammates (units)', ''], ['Lurker', 'lurk_time_away_pct', 'time away from team', '%'],
-    ['Anchor', 'anchor_site_occupancy_pct', 'site occupancy at 15–35 s', '%'], ['Support (utility)', 'sup_flashes_per_round', 'flashes thrown per round', ''],
-    ['AWPer', 'cost_per_kill', 'cost per kill ($)', '']];
-  const roleCols = cols.filter(c => c !== 'Unnamed: 0' && c !== 'nan');
-  $('#sig-table').innerHTML = `<table><thead><tr><th>Signature parameter</th>${roleCols.map(r => `<th class="num">${esc(r)}</th>`).join('')}</tr></thead><tbody>${
-    SIG.map(([role, param, label, u]) => `<tr><td>${label}</td>${roleCols.map(rc => { const v = get(param, rc); const hl = rc === role;
-      return `<td class="num" style="${hl ? `color:${COL.accent};font-weight:700` : ''}">${v == null ? '–' : (param === 'cost_per_kill' ? '$' + int(Math.round(v)) : fmt(v, v > 50 ? 0 : (v < 5 ? 2 : 1)) + u)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>
-    <p class="note">Highlighted cell = the role the parameter defines. Medians from <code>role_parameter_medians_100plus.csv</code>.</p>`;
-  const roles = ROLE_ORDER[state.game];
-  chart('c-roles', { type: 'bar', data: { labels: roles, datasets: [{ data: roles.map(r => d.counts.roles[r] || 0), backgroundColor: roles.map(r => ROLE_COL[r]), borderRadius: 4, maxBarThickness: 60 }] },
-    options: baseOpts({ scales: { x: axis('', { grid: { display: false }, ticks: { color: COL.txt } }), y: axis('players with 100+ rounds') } }) });
-}
-
-// ------------------------------------------------------------ cross game
-async function renderCross() {
-  const x = await loadCross();
-  const G = ['csgo', 'cs2', 'valorant'], byG = Object.fromEntries(x.comparison.map(r => [r.game, r]));
-  const rows = [['Player-rounds', r => int(r.player_rounds)], ['Players', r => int(r.players)], ['Players with full 50-match window', r => int(r.players_full_50)],
-    ['Impact model AUC', r => fmt(r.impact_auc_oof, 3)], ['Economy-only AUC', r => fmt(r.economy_only_auc, 3)], ['Expected-impact R²', r => fmt(r.expected_impact_r2, 3)],
-    ['Kill / death weight (win-% pts)', r => `${fmt(r.w_kill, 1, true)} / ${fmt(r.w_death, 1, true)}`], ['Opening kill (net)', r => fmt(r.w_opening_kill_net, 1, true)],
-    ['Plant / defuse weight', r => Math.abs(r.w_plant) < .01 ? 'n/a*' : `${fmt(r.w_plant, 1, true)} / ${fmt(r.w_defuse, 1, true)}`],
-    ['Good threshold range', r => r.good_threshold_range], ['Low threshold range', r => r.low_threshold_range], ['Change points after FDR', r => int(r.change_points_fdr)]];
-  $('#cg-table').innerHTML = `<table><thead><tr><th></th>${G.map(g => `<th class="num">${GNAME[g]}</th>`).join('')}</tr></thead><tbody>${
-    rows.map(([l, f]) => `<tr><td>${l}</td>${G.map(g => `<td class="num">${byG[g] ? f(byG[g]) : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    <p class="note">*The HLTV CS2 round table has no plant/defuse events.</p>`;
-  $('#tr-table').innerHTML = `<table><thead><tr><th>Train ↓ / Test →</th>${G.map(g => `<th class="num">${GNAME[g]}</th>`).join('')}</tr></thead><tbody>${
-    x.transfer.map(r => `<tr><td><b>${GNAME[r.train] || 'Pooled'}</b></td>${G.map(g => { const own = x.transfer.find(t => t.train === g)[g];
-      return `<td class="num" title="${fmt(100 * r[g] / own, 0)}% of same-game accuracy">${fmt(r[g], 4)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
-  $('#wp-table').innerHTML = `<table><thead><tr><th>Model</th><th class="num">AUC</th><th class="num">Log loss</th><th class="num">ECE</th></tr></thead><tbody>${
-    x.wp_model.map(r => `<tr><td>${esc(r.model)}</td><td class="num">${fmt(r.auc, 3)}</td><td class="num">${fmt(r.log_loss, 3)}</td><td class="num">${fmt(r.ece_10bins, 3)}</td></tr>`).join('')}</tbody></table>`;
-  const pts = { Good: [], Average: [], Low: [] };
-  x.wpa.players.forEach(p => pts[p[4]] && pts[p[4]].push({ x: p[2], y: p[3], p }));
-  chart('c-wpa', { type: 'scatter', data: { datasets: ['Average', 'Low', 'Good'].map(k => ({ label: k, data: pts[k], backgroundColor: TIER[k] + 'dd',
-    pointRadius: 5, pointHoverRadius: 8, pointBorderColor: '#191919', pointBorderWidth: 1 })) },
-    options: baseOpts({ scales: { x: axis('EE — outcome-based Round Impact Rating (win-% pts/round)'), y: axis('EE — event-level WPA (win-% pts/round)') },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: i => { const p = i.raw.p; return [`${p[0]} · ${p[1]}`, `outcome ${fmt(p[2], 2, true)} · WPA ${fmt(p[3], 2, true)}`, `tiers: ${p[5]} (outcome) / ${p[4]} (WPA)`]; } } } } }) });
+/* ================= three games ================= */
+async function games() {
+  const x = await cross(), G = ['csgo', 'cs2', 'valorant'], by = Object.fromEntries(x.comparison.map(r => [r.game, r]));
+  const rows = [['Player-rounds', r => n0(r.player_rounds)], ['Players', r => n0(r.players)], ['Players with a full 50-match window', r => n0(r.players_full_50)],
+    ['Round-winner AUC from actions', r => f(r.impact_auc_oof, 3)], ['Round-winner AUC from economy only', r => f(r.economy_only_auc, 3)], ['Impact explained by money (R²)', r => f(100 * r.expected_impact_r2, 1) + '%'],
+    ['Kill and death, win-% points', r => `${f(r.w_kill, 1, true)} and ${f(r.w_death, 1, true)}`], ['Plant and defuse', r => Math.abs(r.w_plant) < .01 ? 'not in data' : `${f(r.w_plant, 1, true)} and ${f(r.w_defuse, 1, true)}`],
+    ['Good line, by role', r => r.good_threshold_range.replace(' to ', ' to ')], ['Change points after correction', r => n0(r.change_points_fdr)]];
+  $('#cg-table').innerHTML = `<table><thead><tr><th></th>${G.map(g => `<th class="n">${GN[g]}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(([l, fn]) => `<tr><td>${l}</td>${G.map(g => `<td class="n">${fn(by[g])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const own = Object.fromEntries(G.map(g => [g, x.transfer.find(t => t.train === g)[g]]));
+  $('#tr-table').innerHTML = `<table><thead><tr><th>Trained on</th>${G.map(g => `<th class="n">Tested on ${GN[g]}</th>`).join('')}</tr></thead><tbody>${
+    ['csgo', 'cs2', 'valorant', 'pooled'].map(tr => x.transfer.find(t => t.train === tr)).map(r => `<tr><td><b>${GN[r.train] || 'All three'}</b></td>${G.map(g =>
+      `<td class="n" title="${f(100 * r[g] / own[g], 0)}% of ${GN[g]}'s own accuracy" style="${r.train === g ? 'color:' + C.t : ''}">${f(r[g], 4)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const pts = { Good: [], Average: [], Low: [] }; x.wpa.players.forEach(p => pts[p[4]]?.push({ x: p[2], y: p[3], p }));
+  chart('c-wpa', { type: 'scatter', data: { datasets: ['Average', 'Low', 'Good'].map(k => ({ label: k, data: pts[k], backgroundColor: TIER[k], pointRadius: 4.5, pointHoverRadius: 8, pointBorderColor: C.gun2, pointBorderWidth: 1 })) },
+    options: opts({ scales: { x: ax('From round outcomes (this project)'), y: ax('From event-level win probability') },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { title: it => it[0].raw.p[0], label: i => { const p = i.raw.p; return [`${p[1]}`, `outcome-based ${f(p[2], 2, true)}, event-level ${f(p[3], 2, true)}`]; } } } } }) });
   const s = x.wpa.summary;
-  $('#wpa-stats').innerHTML = `<div><b>r = ${fmt(s.player_level_pearson_ee, 2)}</b><span>economic efficiency correlation</span></div>
-    <div><b>${fmt(s.tier_agreement_pct, 0)}%</b><span>same tier (Cohen's κ ${fmt(s.tier_cohen_kappa, 2)})</span></div>
-    <div><b>${fmt(s.opposite_tiers_pct, 1)}%</b><span>opposite tiers (Good vs Low)</span></div>
-    <div><b>${fmt(s.outcome_rir_mean_won_rounds - s.outcome_rir_mean_lost_rounds, 1)} vs ${fmt(s.event_wpa_mean_won_rounds - s.event_wpa_mean_lost_rounds, 1)}</b><span>won − lost round gap: outcome vs WPA</span></div>`;
+  $('#wpa-foot').textContent = `267 CS2 players with full demo data. Correlation r = ${f(s.player_level_pearson_ee, 2)}; ${f(s.tier_agreement_pct, 0)}% get the same tier, and ${f(s.opposite_tiers_pct, 1)}% land in opposite tiers.`;
 }
 
-// ------------------------------------------------------------ start
-window.addEventListener('DOMContentLoaded', () => {
-  Chart.defaults.color = COL.txt2; Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; Chart.defaults.borderColor = COL.grid;
-  show((location.hash || '#overview').slice(1));
+/* ================= wiring ================= */
+async function renderGame() {
+  const d = await game(S.game);
+  ledger(d); money(d); tiers(d); players(d); form(d);
+}
+document.querySelectorAll('.switch button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.switch button').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+  S.game = b.dataset.game; S.sel = null; renderGame();
+}));
+window.addEventListener('DOMContentLoaded', async () => {
+  Chart.defaults.font.family = '"Archivo Var", "Archivo", system-ui, sans-serif'; Chart.defaults.font.size = 13; Chart.defaults.color = C.dust;
+  replay(); await renderGame(); roles(); games();
+  const links = [...document.querySelectorAll('.bar nav a')];
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+  document.querySelectorAll('section.sec').forEach(s => io.observe(s));
 });
