@@ -28,8 +28,8 @@ function chart(id, cfg) {
 }
 const opts = (extra = {}) => Object.assign({ responsive: true, maintainAspectRatio: false, animation: { duration: reduced ? 0 : 1100, easing: 'easeOutQuart' },
   transitions: { resize: { animation: { duration: 0 } } },
-  plugins: { legend: { display: false }, tooltip: { backgroundColor: '#11161a', borderColor: C.seam, borderWidth: 1, padding: 10, titleFont: { weight: '700' } } } }, extra);
-const ax = (title, extra = {}) => Object.assign({ grid: { color: 'rgba(58,70,79,.55)', drawTicks: false }, border: { display: false },
+  plugins: { legend: { display: false }, tooltip: { backgroundColor: '#050505', borderColor: C.seam, borderWidth: 1, padding: 10, titleFont: { weight: '700' } } } }, extra);
+const ax = (title, extra = {}) => Object.assign({ grid: { color: '#1c1c1c', drawTicks: false }, border: { display: false },
   ticks: { color: C.dust, padding: 6 }, title: { display: !!title, text: title, color: C.dust } }, extra);
 
 /* ================= counters ================= */
@@ -151,7 +151,7 @@ function buy(d) {
   const rows = order.map(b => d.buytype.find(x => x.main_role === role && x.own_buy === b)).filter(Boolean);
   chart('c-buy', { type: 'bar', data: { labels: rows.map(r => r.own_buy[0].toUpperCase() + r.own_buy.slice(1)), datasets: [
       { label: 'Actual impact', data: rows.map(r => r.mean_rir), backgroundColor: C.ct, borderRadius: 3, maxBarThickness: 44 },
-      { label: 'Expected for that money', data: rows.map(r => r.mean_expected), backgroundColor: C.t, borderRadius: 3, maxBarThickness: 44 }] },
+      { label: 'Expected for that money', data: rows.map(r => r.mean_expected), backgroundColor: '#5a5a5a', borderRadius: 3, maxBarThickness: 44 }] },
     options: opts({ scales: { x: ax('', { grid: { display: false }, ticks: { color: C.paper } }), y: ax('Round Impact Rating') },
       plugins: { legend: { display: true, position: 'bottom', labels: { color: C.dust, boxWidth: 12, boxHeight: 12 } },
         tooltip: { callbacks: { label: i => `${i.dataset.label}: ${f(i.raw, 2, true)}` } } } }) });
@@ -244,7 +244,7 @@ async function card(d, i) {
       <div class="pc-sub">${p.t ? esc(p.t) + ', ' : ''}<span style="color:${ROLE_COL[p.r]}">${esc(p.r)}</span>${p.igl ? ' and in-game leader' : ''}. ${n0(p.m)} matches, ${n0(p.rd)} rounds${p.d0 ? `, ${p.d0} to ${p.d1}` : ''}.</div></div>
       <div class="verdict"><span class="tier ${p.tier}">${p.tier}</span><small>economic performer${p.pct != null ? `, ${p.pct}th percentile among ${p.r}s` : ''}</small></div></div>
     <div class="scale" role="img" aria-label="Economic efficiency ${f(p.es, 2, true)} against the ${p.r} thresholds">
-      <div class="trk" style="background:linear-gradient(90deg, ${C.hit} 0 ${at(th.p25)}%, #4a565e ${at(th.p25)}% ${at(th.p75)}%, ${C.cash} ${at(th.p75)}% 100%)"></div>
+      <div class="trk" style="background:linear-gradient(90deg, ${C.hit} 0 ${at(th.p25)}%, #3a3a3a ${at(th.p25)}% ${at(th.p75)}%, ${C.cash} ${at(th.p75)}% 100%)"></div>
       <div class="you" style="left:${at(p.es)}%"></div><div class="lb you-l" style="left:${at(p.es)}%">${f(p.es, 2, true)}</div>
       <div class="lb" style="left:${at(th.p25)}%">Low line ${f(th.p25, 2, true)}</div><div class="lb" style="left:${at(th.p75)}%">Good line ${f(th.p75, 2, true)}</div></div>
     <div class="stats">
@@ -262,9 +262,9 @@ async function card(d, i) {
   const tl = (await timelines(S.game))[String(p.i)]; if (!tl) return;
   const lab = tl.s.map((_, k) => k + 1), flat = v => lab.map(() => v);
   chart('c-tl', { type: 'line', data: { labels: lab, datasets: [
-      { label: 'Match', data: tl.s, showLine: false, pointRadius: 3.5, pointBackgroundColor: '#8b98a0', pointBorderColor: C.gun2, borderColor: '#8b98a0' },
+      { label: 'Match', data: tl.s, showLine: false, pointRadius: 3.5, pointBackgroundColor: '#6e6e6e', pointBorderColor: C.gun2, borderColor: '#6e6e6e' },
       { label: '10-match average', data: tl.ro, borderColor: C.ct, borderWidth: 2.2, pointRadius: 0, tension: .3, spanGaps: true },
-      { label: 'Weighted form', data: tl.ew, borderColor: C.t, borderWidth: 2, pointRadius: 0, tension: .3 },
+      { label: 'Weighted form', data: tl.ew, borderColor: '#f2f2f2', borderWidth: 2, pointRadius: 0, tension: .3 },
       { label: `${p.r} good line`, data: flat(sth.skill_good_threshold), borderColor: C.cash, borderDash: [5, 4], borderWidth: 1.4, pointRadius: 0 },
       { label: `${p.r} low line`, data: flat(sth.skill_low_threshold), borderColor: C.hit, borderDash: [5, 4], borderWidth: 1.4, pointRadius: 0 }] },
     options: opts({ interaction: { mode: 'index', intersect: false }, scales: { x: ax('Match', { grid: { display: false } }), y: ax('Skill Index') },
@@ -288,7 +288,7 @@ function form(d) {
   const v = d.players.filter(p => p.sw >= 20 && p.sa != null).map(p => p.sa), bins = [];
   for (let b = 82.5; b < 120; b += 2.5) bins.push(b);
   chart('c-hist', { type: 'bar', data: { labels: bins.map(b => f(b, 1)), datasets: [{ data: bins.map(b => v.filter(x => x >= b && x < b + 2.5).length),
-    backgroundColor: C.ct, borderRadius: 2, categoryPercentage: 1, barPercentage: .9 }] },
+    backgroundColor: C.cash, borderRadius: 2, categoryPercentage: 1, barPercentage: .9 }] },
     options: opts({ scales: { x: ax('Average Skill Index over the window', { grid: { display: false } }), y: ax('Players') },
       plugins: { legend: { display: false }, tooltip: { callbacks: { title: it => `${it[0].label} to ${f(+it[0].label + 2.5, 1)}`, label: i => `${i.raw} players` } } } }) });
 }
@@ -305,7 +305,7 @@ async function games() {
   const own = Object.fromEntries(G.map(g => [g, x.transfer.find(t => t.train === g)[g]]));
   $('#tr-table').innerHTML = `<table><thead><tr><th>Trained on</th>${G.map(g => `<th class="n">Tested on ${GN[g]}</th>`).join('')}</tr></thead><tbody>${
     ['csgo', 'cs2', 'valorant', 'pooled'].map(tr => x.transfer.find(t => t.train === tr)).map(r => `<tr><td><b>${GN[r.train] || 'All three'}</b></td>${G.map(g =>
-      `<td class="n" title="${f(100 * r[g] / own[g], 0)}% of ${GN[g]}'s own accuracy" style="${r.train === g ? 'color:' + C.t : ''}">${f(r[g], 4)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      `<td class="n" title="${f(100 * r[g] / own[g], 0)}% of ${GN[g]}'s own accuracy" style="${r.train === g ? 'color:' + C.cash : ''}">${f(r[g], 4)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const pts = { Good: [], Average: [], Low: [] }; x.wpa.players.forEach(p => pts[p[4]]?.push({ x: p[2], y: p[3], p }));
   chart('c-wpa', { type: 'scatter', data: { datasets: ['Average', 'Low', 'Good'].map(k => ({ label: k, data: pts[k], backgroundColor: TIER[k], pointRadius: 4.5, pointHoverRadius: 8, pointBorderColor: C.gun2, pointBorderWidth: 1 })) },
     options: opts({ scales: { x: ax('From round outcomes (this project)'), y: ax('From event-level win probability') },
