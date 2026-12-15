@@ -33,15 +33,18 @@
 
 <main id="top">
 <!-- ================= HERO: a real round replay ================= -->
-<section class="hero">
+<section class="hero" id="hero">
+  <div class="radar" aria-hidden="true"></div>
+  <div class="tracers" id="tracers" aria-hidden="true"></div>
+  <div class="xhair" id="xhair" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
   <div class="hero-copy">
-    <h1><span class="money">$500</span> against <span class="money t">$20,250</span>.</h1>
+    <h1><span class="money" data-money="500">$500</span> against <span class="money t" data-money="20250">$20,250</span>.</h1>
     <p class="lede">Round 14 on Nuke. ALGO are saving with pistols; OG have bought rifles, armour and an AWP. Halfway through the round, the win-probability model gives ALGO a <b>0.6%</b> chance. Then szejn wins a one-against-four and defuses the bomb.</p>
     <p class="lede quiet">This project prices every action in a round like that one, in points of win probability, and asks a simple question about each professional player: are they worth the money their team spends on them?</p>
     <dl class="hero-facts">
-      <div><dt>Player-rounds analysed</dt><dd>1.77 million</dd></div>
-      <div><dt>Players classified by role</dt><dd>14,476</dd></div>
-      <div><dt>Games compared</dt><dd>3</dd></div>
+      <div><dt>Player-rounds analysed</dt><dd><span data-count="1.77" data-dec="2">1.77</span> million</dd></div>
+      <div><dt>Players classified by role</dt><dd data-count="14476">14,476</dd></div>
+      <div><dt>Games compared</dt><dd data-count="3">3</dd></div>
     </dl>
   </div>
 
