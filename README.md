@@ -6,6 +6,9 @@
 
 **Research question:** is a player worth the money spent on them? Each player's round-winning impact is compared with what their money, role and situation predict. The analysis also tracks how each player's skill changes over their last 50 matches.
 
+## Website
+Interactive analysis site: **https://jyothikiran25.github.io/BTP_FPS_GAMERS/**. It is a static page in `docs/`. Data is rebuilt with `python cross_game/build_site_data.py`.
+
 ## Repository layout
 
 ```
