@@ -262,10 +262,46 @@ async function games() {
   $('#wpa-cap').textContent = `Each dot is one of 267 CS2 players with full demo data: economic efficiency from my rating (x) against the same quantity from event-level win probability added (y), coloured by the event-level tier. Correlation ${f(s.player_level_pearson_ee, 2)}; ${f(s.tier_agreement_pct, 0)}% get the same tier and ${f(s.opposite_tiers_pct, 1)}% land in opposite tiers.`;
 }
 
+/* ================= the page is a round: clock + key numbers ================= */
+const SEC_NAMES = { price: 'Action values', money: 'Money', roles: 'Roles', tiers: 'Tiers', players: 'Player lookup', form: 'Form', games: 'Three games', notes: 'Notes' };
+function setKey(id, val, label) {
+  const k = document.getElementById(id); if (!k) return;
+  if (k.textContent !== val) { k.textContent = val; k.classList.remove('swap'); void k.offsetWidth; k.classList.add('swap'); }
+  if (label != null) document.getElementById(id + '-l').innerHTML = label;
+}
+function keys(d) {
+  const w = d.impact_model.weights_win_prob_points_per_unit;
+  setKey('k-price', f(w.kills, 1, true), 'points of win probability for a single kill');
+  setKey('k-money', f(100 * d.econ_model.r2_oof, 1) + '%', 'of a player\'s round impact is explained by money');
+  const best = d.players.reduce((a, b) => (b.es > a.es ? b : a));
+  setKey('k-tiers', f(best.es, 2, true), `<span>${esc(best.n)}</span>, the highest economic efficiency in ${GN[S.game]}`);
+  setKey('k-players', n0(d.players.length), `${GN[S.game]} players with 100+ rounds you can look up`);
+  setKey('k-form', String(d.counts.cp_fdr), `change points survive correction, out of ${n0(d.counts.n20)} ${GN[S.game]} players tested`);
+}
+function roundClock() {
+  const clock = $('#hud-clock'), sec = $('#hud-sec'), bar = $('#progress'), keysEl = [...document.querySelectorAll('.key')];
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const vh = innerHeight, max = document.documentElement.scrollHeight - vh, frac = max > 0 ? Math.min(1, scrollY / max) : 0;
+    const late = frac > .86, left = late ? 40 * (1 - frac) / .14 : 115 * (1 - frac / .86);
+    clock.textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+    clock.classList.toggle('late', late); bar.classList.toggle('late', late); bar.style.width = (100 * frac).toFixed(2) + '%';
+    let cur = 'Intro';
+    keysEl.forEach(k => { const s = k.parentElement, r = s.getBoundingClientRect();
+      if (r.top < vh * .45) cur = SEC_NAMES[s.id] || cur;
+      const p = reduced ? 1 : Math.max(0, Math.min(1, (vh * .8 - r.top) / Math.max(vh * .9, r.height * .7)));
+      k.querySelector('.kn').style.setProperty('--p', (100 * p).toFixed(1) + '%'); k.classList.toggle('done', p >= .999); });
+    sec.textContent = late ? `${cur}, bomb planted` : cur;
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener('resize', update); update();
+}
+
 /* ================= wiring ================= */
 async function renderGame() {
   document.querySelectorAll('.gname').forEach(e => e.textContent = GN[S.game]);
-  const d = await game(S.game); ledger(d); money(d); tiers(d); players(d); form(d);
+  const d = await game(S.game); ledger(d); money(d); tiers(d); players(d); form(d); keys(d);
 }
 document.querySelectorAll('.game button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.game button').forEach(x => x.setAttribute('aria-checked', String(x === b)));
@@ -273,5 +309,5 @@ document.querySelectorAll('.game button').forEach(b => b.addEventListener('click
 }));
 window.addEventListener('DOMContentLoaded', async () => {
   Chart.defaults.font.family = '"Archivo Var", "Archivo", system-ui, sans-serif'; Chart.defaults.font.size = 12.5; Chart.defaults.color = C.ink2;
-  crosshair(); replay(); await renderGame(); await roles(); await games();
+  crosshair(); replay(); await renderGame(); await roles(); await games(); roundClock();
 });
