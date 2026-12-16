@@ -222,3 +222,39 @@ footer { max-width: 1120px; margin: 64px auto 0; padding: 22px 32px 40px; border
   .wpn :is(path, rect, circle) { stroke-dashoffset: 0 !important; }
   .ledger .bar-n, .ledger .bar-p { width: auto; }
 }
+
+/* =========== the page is a round: clock HUD + key numbers =========== */
+main { max-width: 1260px; }
+footer { max-width: 1260px; }
+.top { padding-bottom: 12px; }
+.hud { display: flex; align-items: baseline; gap: 12px; margin-right: auto; padding-left: 22px; border-left: 1px solid var(--line); }
+.home { margin-right: 22px; }
+.hud-clock { font: 700 20px var(--sans); font-stretch: 80%; min-width: 3.2ch; color: var(--ink); }
+.hud-clock.late { color: var(--red); }
+.hud-sec { color: var(--ink-2); font-size: 13.5px; white-space: nowrap; }
+.progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; }
+.progress i { display: block; height: 100%; width: 0; background: var(--green); }
+.progress i.late { background: var(--red); }
+
+.s { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 0 56px; align-items: start; }
+.s > .body { min-width: 0; }
+.key { position: sticky; top: 96px; padding-top: 4px; }
+.kn { display: block; font: 850 clamp(64px, 8.4vw, 124px)/.86 var(--sans); font-stretch: 62%; letter-spacing: -.02em;
+  color: transparent; -webkit-text-stroke: 1.5px #4a4a4a;
+  background: linear-gradient(to top, var(--fill) 0 var(--p, 0%), transparent var(--p, 0%)) no-repeat; -webkit-background-clip: text; background-clip: text;
+  white-space: nowrap; }
+.key.g { --fill: var(--green); } .key.r { --fill: var(--red); }
+.key.done .kn { -webkit-text-stroke-color: var(--fill); }
+.kl { display: block; margin-top: 14px; font: 14px/1.4 var(--sans); color: var(--ink-2); max-width: 220px; }
+.kl span { color: var(--ink); }
+.key .kn.swap { animation: swap .5s cubic-bezier(.2,.9,.2,1); }
+@keyframes swap { from { opacity: 0; transform: translateY(14px); } }
+
+@media (max-width: 960px) {
+  .s { grid-template-columns: 1fr; }
+  .key { position: static; margin-bottom: 18px; display: flex; align-items: flex-end; gap: 16px; }
+  .kn { font-size: 72px; } .kl { margin: 0 0 6px; }
+  .hud { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .kn { --p: 100% !important; } }
+@media (max-width: 960px) { .progress { display: none; } }

@@ -15,6 +15,7 @@
 <body>
 <header class="top">
   <a class="home" href="#top">FPS economics, B.Tech project</a>
+  <div class="hud" aria-hidden="true"><span class="hud-clock" id="hud-clock">1:55</span><span class="hud-sec" id="hud-sec">Intro</span></div>
   <div class="game" role="radiogroup" aria-label="Game shown in the charts">
     <span class="game-lab">Charts show</span>
     <button role="radio" aria-checked="true" data-game="csgo">CS:GO</button>
@@ -22,6 +23,7 @@
     <button role="radio" aria-checked="false" data-game="valorant">VALORANT</button>
   </div>
   <a class="gh" href="https://github.com/jyothikiran25/BTP_FPS_GAMERS">Code on GitHub</a>
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
 </header>
 
 <main id="top">
@@ -66,6 +68,8 @@
 </nav>
 
 <section id="price" class="s">
+  <aside class="key g" aria-hidden="true"><span class="kn" id="k-price">+13.2</span><span class="kl" id="k-price-l">points of win probability for a single kill</span></aside>
+  <div class="body">
   <h2><span class="no">1</span>Pricing actions in win probability</h2>
   <div class="prose">
     <p>I grouped every player's actions by team and round and fitted a linear probability model of whether the team won the round. Each coefficient is then simply the change in win probability for one more of that action. A player's <em>Round Impact Rating</em> for a round is the sum of their actions times these values.</p>
@@ -75,9 +79,12 @@
     <div class="ledger" id="ledger"></div>
     <figcaption><b>Fig. 2.</b> <span id="ledger-cap"></span></figcaption>
   </figure>
+</div>
 </section>
 
 <section id="money" class="s">
+  <aside class="key g" aria-hidden="true"><span class="kn" id="k-money">7.7%</span><span class="kl" id="k-money-l">of a player's round impact is explained by money</span></aside>
+  <div class="body">
   <h2><span class="no">2</span>How much does money explain?</h2>
   <div class="cols">
     <div class="prose">
@@ -94,9 +101,12 @@
       <figcaption><b>Fig. 3.</b> Average Round Impact Rating per round (green) against the model's expectation for the same money (grey), by the team's buy.</figcaption>
     </figure>
   </div>
+</div>
 </section>
 
 <section id="roles" class="s">
+  <aside class="key g" aria-hidden="true"><span class="kn" id="k-roles">46.9%</span><span class="kl" id="k-roles-l">of rounds an AWPer has the AWP in hand</span></aside>
+  <div class="body">
   <h2><span class="no">3</span>Roles from positional data</h2>
   <div class="prose">
     <p>None of the datasets say what role a player has, so I measured it. For CS2 I parsed 410 demo files to get every player's position, weapon and shots through every round, and assigned roles from behaviour. The in-game leader is a separate flag, because an IGL also plays one of these roles; I took the list of 27 known IGLs from pley.gg.</p>
@@ -104,9 +114,12 @@
   </div>
   <div class="tbl roles-tbl" id="role-table"></div>
   <p class="cap">Medians over the 267 CS2 players with 100 or more parsed demo rounds. Agreement with unsupervised k-means clusters was 0.68 on the CT side and 0.24 on the T side, where roles change more between rounds.</p>
+</div>
 </section>
 
 <section id="tiers" class="s">
+  <aside class="key g" aria-hidden="true"><span class="kn" id="k-tiers">+2.50</span><span class="kl" id="k-tiers-l"><span id="k-tiers-who">ZywOo</span>, the highest economic efficiency</span></aside>
+  <div class="body">
   <h2><span class="no">4</span>Economic tiers within each role</h2>
   <div class="prose">
     <p>Comparing an AWPer with a support on raw numbers is unfair, so each player is ranked only against their own role. Efficiency is first shrunk toward zero for players with few rounds, so a short lucky run can't top the list. Above the role's 75th percentile I call a player <span class="g">good</span>; below the 25th, <span class="r">low</span>. You can click any dot to open the player.</p>
@@ -116,9 +129,12 @@
     <figcaption><b>Fig. 4.</b> Economic efficiency of each <span class="gname"></span> player with 100+ rounds, in win-percentage points per round above expectation. Lines mark each role's 25th and 75th percentiles; the top player in each role is labelled.</figcaption>
   </figure>
   <div class="tbl" id="thr-table"></div>
+</div>
 </section>
 
 <section id="players" class="s">
+  <aside class="key g" aria-hidden="true"><span class="kn" id="k-players">337</span><span class="kl" id="k-players-l">players with 100+ rounds you can look up</span></aside>
+  <div class="body">
   <h2><span class="no">5</span>Player lookup</h2>
   <p class="prose-line" id="players-note">Search any <span class="gname"></span> player with at least 100 rounds. CS:GO and CS2 players are professionals in public matches and appear by name; the VALORANT data is from ranked matches, so those players are anonymised.</p>
   <div class="tools">
@@ -132,9 +148,12 @@
     <div class="list" id="p-table"></div>
     <article class="pcard" id="p-card"></article>
   </div>
+</div>
 </section>
 
 <section id="form" class="s">
+  <aside class="key g" aria-hidden="true"><span class="kn" id="k-form">0</span><span class="kl" id="k-form-l">change points survive correction</span></aside>
+  <div class="body">
   <h2><span class="no">6</span>Does form change over 50 matches?</h2>
   <div class="cols">
     <div class="prose">
@@ -147,9 +166,12 @@
       <figcaption><b>Fig. 5.</b> Spread of players' average Skill Index over their window (<span class="gname"></span>, players with 20+ matches).</figcaption>
     </figure>
   </div>
+</div>
 </section>
 
 <section id="games" class="s">
+  <aside class="key g" aria-hidden="true"><span class="kn" id="k-games">99%</span><span class="kl" id="k-games-l">of CS2's own accuracy from a model trained only on CS:GO</span></aside>
+  <div class="body">
   <h2><span class="no">7</span>The same method on three games</h2>
   <div class="prose">
     <p>The same code runs on all three games. The action values are similar: a kill is worth 11 to 14 points and a death costs 15 to 18. Money explains about 8% of a player's round impact in Counter-Strike and only 3% in VALORANT, probably because abilities partly replace bought equipment there.</p>
@@ -162,9 +184,12 @@
     <figure class="fig"><div class="chart md"><canvas id="c-wpa" role="img" aria-label="Outcome-based versus event-level economic efficiency"></canvas></div>
       <figcaption><b>Fig. 6.</b> <span id="wpa-cap"></span></figcaption></figure>
   </div>
+</div>
 </section>
 
 <section id="notes" class="s">
+  <aside class="key r" aria-hidden="true"><span class="kn" id="k-notes">64</span><span class="kl" id="k-notes-l">ticks per second in the demos, not the 128 the data claimed</span></aside>
+  <div class="body">
   <h2><span class="no">8</span>Notes, problems and limits</h2>
   <div class="notes">
     <div>
@@ -188,6 +213,7 @@
       <p>Parse another 647 CS2 demos (the script is ready), use event-level win probability for every game, and write this up as a paper.</p>
     </div>
   </div>
+</div>
 </section>
 </main>
 <footer>
