@@ -115,18 +115,27 @@
     if (fo > q(S.fo, .75)) add("me_force_often", "bad", "You force-buy often", `${fo.toFixed(0)}% of your rounds are force buys; most ${rl} force in about ${foMed.toFixed(0)}%.`);
     if (eb > q(S.eb, .75)) add("me_eco_often", "note", "You save often", `${eb.toFixed(0)}% of your rounds are ecos; most ${rl} save in about ${ebMed.toFixed(0)}%.`);
     if (fb < q(S.fb, .25)) add("me_full_rare", "bad", "Few full-buy rounds", `Only ${fb.toFixed(0)}% of your rounds are full buys; most ${rl} full-buy in about ${fbMed.toFixed(0)}%. Forcing or buying out of sync with the team usually causes this.`);
-    const spP = pct(input.spend, S.sp);
+    const spP = input.extra ? null : pct(input.spend, S.sp); // Riot data has loadout value, not money spent, so no spend comparison
     if (spP != null && (spP >= 85 || spP <= 15)) add("me_spend", "note", spP >= 85 ? "High average spend" : "Low average spend", `$${input.spend} per round is at the ${ordinal(spP)} percentile of ${rl} in the dataset (median $${Math.round(q(S.sp, .5))}).`);
+    const X = input.extra;
+    if (X) {
+      const e = X.by_buy.eco, f = X.by_buy.full;
+      if (e && e.rounds >= 8) add("me_eco_kills", e.kills / e.rounds >= 0.5 ? "good" : "note", "What you get from eco rounds", `${e.kills} kills and ${e.deaths} deaths in ${e.rounds} eco rounds (${(e.kills / e.rounds).toFixed(2)} kills per eco). Every eco kill takes a weapon off the enemy and is the cheapest way back into a full buy.`, e.rounds < 15);
+      if (f && f.rounds >= 10) add("me_full_kd", f.kills >= f.deaths ? "good" : "bad", f.kills >= f.deaths ? "Full buys convert into kills" : "You trade down on full buys", `${f.kills} kills and ${f.deaths} deaths in ${f.rounds} full-buy rounds. Full buys are where the money is meant to turn into rounds.`, f.rounds < 20);
+      if (X.lost_buy_rounds >= 6) add("me_saves", X.saved / X.lost_buy_rounds >= 0.2 ? "note" : "bad", "Keeping your gun in lost rounds", `In ${X.lost_buy_rounds} lost rounds where you had $3000+ of gear, you survived and kept it ${X.saved} times. Saving a lost round's weapon helps the next buy.`, X.lost_buy_rounds < 12);
+      if (X.fk + X.fd >= 8) add("me_openings", X.fk >= X.fd ? "good" : "note", "Opening duels", `You got the first kill of the round ${X.fk} times and died first ${X.fd} times. A first death on a full buy wastes the most money.`);
+    }
     if (total < 60) add("me_small", "note", "Small sample", `${total} rounds is not much. Add more matches before trusting the gaps above.`, true);
     const order = { bad: 0, note: 1, good: 2 };
     F.sort((a, b) => order[a.kind] - order[b.kind]);
     return {
       card: { own: buys, mix: { fb, fo, eb, fbMed, foMed, ebMed } },
       llm: {
-        game: GAME_NAME[d.game], source: "the user's own recent matches (self-reported counts, win rate by buy type; no efficiency model)",
+        game: GAME_NAME[d.game], source: X ? "the user's last competitive matches fetched by Riot ID (buy type per round from team loadout, same rule as the research data; win rate by buy type; no efficiency model)" : "the user's own recent matches (self-reported counts, win rate by buy type; no efficiency model)",
         player: { role, rounds: total, mean_spend: input.spend },
         by_buy_type: Object.fromEntries(Object.entries(buys).map(([k, b]) => [k, { rounds: b.n, won: b.w, win_pct: b.mine == null ? null : +(b.mine * 100).toFixed(1), role_win_pct: +(b.base * 100).toFixed(1), chance_range_pct: [+(b.lo * 100).toFixed(0), +(b.hi * 100).toFixed(0)] }])),
         buy_mix_pct: { full: +fb.toFixed(1), force: +fo.toFixed(1), eco: +eb.toFixed(1), role_median_full: +fbMed.toFixed(1), role_median_force: +foMed.toFixed(1), role_median_eco: +ebMed.toFixed(1) },
+        ...(X ? { from_riot_matches: { matches: X.matches, agents: X.agents, kills_deaths_by_buy: X.by_buy, lost_rounds_with_3000_gear: X.lost_buy_rounds, gear_kept_in_those: X.saved, first_kills: X.fk, first_deaths: X.fd } } : {}),
         findings: F.map(({ id, kind, title, text, uncertain }) => ({ id, kind, title, text, uncertain })),
       },
       findings: F,
@@ -159,10 +168,10 @@
   }
   function drawCardMe(input, dg) {
     const { own, mix } = dg.card;
-    $("c-name").textContent = "Your matches";
+    $("c-name").textContent = input.name || "Your matches";
     const total = BUYS.reduce((s, [k]) => s + input[k].n, 0);
-    $("c-sub").textContent = `${input.role} · ${total} rounds · $${input.spend} average spend`;
-    const t = $("c-tier"); t.textContent = "Self-check"; t.className = "tier Average";
+    $("c-sub").textContent = input.extra ? `${input.role} · ${input.extra.matches.length} matches, ${total} rounds · mostly ${input.extra.agents[0]}` : `${input.role} · ${total} rounds · $${input.spend} average spend`;
+    const t = $("c-tier"); t.textContent = input.extra ? "Riot ID" : "Self-check"; t.className = "tier Average";
     $("c-rows").innerHTML = Object.values(own).map((b) => b.n ? trackRow(b.label, `${b.w}/${b.n} won`, b.mine * 100, (b.mine * 100).toFixed(0) + "%", [b.lo * 100, b.hi * 100], b.base * 100, [0, 100], b.mine < b.lo ? "lo" : b.mine > b.hi ? "hi" : "") : "").join("");
     const other = (a, b, c) => Math.max(0, 100 - a - b - c);
     $("c-mix").innerHTML = `<div class="mix-row"><span>Your buys</span>${stack([{ c: "f", n: "Full", v: mix.fb }, { c: "o", n: "Force", v: mix.fo }, { c: "e", n: "Eco", v: mix.eb }, { c: "p", n: "Pistol", v: other(mix.fb, mix.fo, mix.eb) }])}</div>
@@ -379,14 +388,90 @@
     for (const [k] of BUYS) { const n = v("n-" + k); input[k] = { n, w: Math.min(n, v("w-" + k)) }; }
     return input;
   }
+  function runMe(input) {
+    const d = state.data[state.game];
+    state.diag = diagnoseMe(input, d, state.roleStats);
+    state.diag.llm.player.name = input.name || "your matches";
+    drawCardMe(input, state.diag); drawFindings(state.diag.findings);
+    resetChat();
+  }
+  $("pane-me").addEventListener("input", () => { state.riot = null; });
   $("pane-me").addEventListener("submit", (e) => {
     e.preventDefault();
+    if (state.riot && state.game === "valorant") return runMe(state.riot);
     const input = readMe(), d = state.data[state.game];
     state.diag = diagnoseMe(input, d, state.roleStats);
     state.diag.llm.player.name = "your matches";
     drawCardMe(input, state.diag); drawFindings(state.diag.findings);
     resetChat();
   });
+
+  // ---------- Riot ID lookup ----------
+  const AGENT_ROLE = {};
+  for (const [role, list] of Object.entries({
+    Duelist: ["Jett", "Phoenix", "Reyna", "Raze", "Yoru", "Neon", "Iso", "Waylay"],
+    Initiator: ["Sova", "Breach", "Skye", "KAY/O", "Fade", "Gekko", "Tejo"],
+    Controller: ["Brimstone", "Viper", "Omen", "Astra", "Harbor", "Clove"],
+    Sentinel: ["Killjoy", "Cypher", "Sage", "Chamber", "Deadlock", "Vyse", "Veto"],
+  })) for (const a of list) AGENT_ROLE[a.toLowerCase()] = role;
+
+  // Same rule as the research pipeline (valoskill.py): team loadout per player
+  // under 1000 = eco, under 3000 = force, else full; rounds 1 and 13 are pistol rounds.
+  const buyOf = (rd) => (rd.r === 0 || rd.r === 12 ? "pistol" : rd.own / 5 < 1000 ? "eco" : rd.own / 5 < 3000 ? "force" : "full");
+
+  function fromRiot(j) {
+    const by = { full: { n: 0, w: 0 }, force: { n: 0, w: 0 }, eco: { n: 0, w: 0 }, pistol: { n: 0, w: 0 } };
+    const kd = { full: { rounds: 0, kills: 0, deaths: 0 }, force: { rounds: 0, kills: 0, deaths: 0 }, eco: { rounds: 0, kills: 0, deaths: 0 }, pistol: { rounds: 0, kills: 0, deaths: 0 } };
+    const agentCount = {};
+    let lo = 0, nr = 0, lost = 0, saved = 0, fk = 0, fd = 0;
+    for (const m of j.matches) {
+      agentCount[m.agent] = (agentCount[m.agent] || 0) + m.rounds.length;
+      for (const rd of m.rounds) {
+        const b = buyOf(rd);
+        by[b].n++; by[b].w += rd.won;
+        kd[b].rounds++; kd[b].kills += rd.k; kd[b].deaths += rd.d;
+        lo += rd.lo; nr++; fk += rd.fk; fd += rd.fd;
+        if (!rd.won && rd.lo >= 3000) { lost++; if (!rd.d) saved++; }
+      }
+    }
+    const agents = Object.entries(agentCount).sort((a, b) => b[1] - a[1]).map(([a]) => a);
+    const roleCount = {};
+    for (const [a, c] of Object.entries(agentCount)) { const r = AGENT_ROLE[a.toLowerCase()]; if (r) roleCount[r] = (roleCount[r] || 0) + c; }
+    const role = Object.entries(roleCount).sort((a, b) => b[1] - a[1])[0]?.[0] || "Duelist";
+    return {
+      name: j.riot_id, role, spend: Math.round(lo / Math.max(nr, 1)),
+      full: by.full, force: by.force, eco: by.eco, pistol: by.pistol,
+      extra: { matches: j.matches.map((m) => ({ map: m.map, agent: m.agent, won: m.won, score: m.score })), agents, by_buy: kd, lost_buy_rounds: lost, saved, fk, fd },
+    };
+  }
+  function fillForm(input) {
+    $("me-role").value = input.role; $("me-spend").value = input.spend;
+    for (const [k] of BUYS) { $("n-" + k).value = input[k].n; $("w-" + k).value = input[k].w; }
+  }
+  async function riotGo() {
+    const msg = $("riot-msg"), raw = $("riot-id").value.trim();
+    const m = raw.match(/^(.{1,16})#([\p{L}\p{N}]{2,5})$/u);
+    msg.classList.remove("riot-msg-err");
+    if (!m) { msg.textContent = "Type your Riot ID with the tag, like Name#TAG."; msg.classList.add("riot-msg-err"); return; }
+    if (!WORKER_URL) { msg.textContent = "Riot ID lookup needs the coach server, which isn't connected yet. Type your counts below for now."; msg.classList.add("riot-msg-err"); return; }
+    store.set("riot", raw); store.set("riot.region", $("riot-region").value);
+    $("riot-go").disabled = true; msg.textContent = "Fetching your last 10 competitive matches. This can take up to 20 seconds.";
+    try {
+      const u = `${WORKER_URL.replace(/\/$/, "")}/valorant?name=${encodeURIComponent(m[1].trim())}&tag=${encodeURIComponent(m[2])}&region=${$("riot-region").value}`;
+      const r = await fetch(u), j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.matches) throw new Error(j.error || `The server answered ${r.status}.`);
+      const input = fromRiot(j);
+      fillForm(input); state.riot = input; runMe(input);
+      const n = BUYS.reduce((s, [k]) => s + input[k].n, 0);
+      msg.textContent = `Read ${j.matches.length} matches, ${n} rounds. Role from your agents: ${input.role}. You can change the role or the counts below.`;
+    } catch (e) { msg.textContent = e.message || "Could not fetch matches."; msg.classList.add("riot-msg-err"); }
+    $("riot-go").disabled = false;
+  }
+  $("riot-go").addEventListener("click", riotGo);
+  $("riot-id").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); riotGo(); } });
+  $("riot-id").value = store.get("riot") || "";
+  if (store.get("riot.region")) $("riot-region").value = store.get("riot.region");
+  function showRiot() { const v = state.game === "valorant"; $("riot").hidden = !v; $("cs-note").hidden = v; }
 
   function setMode(m) {
     state.mode = m;
@@ -410,7 +495,7 @@
     const d = state.data[g];
     state.roleStats = buildRoleStats(d);
     $("pro-hint").textContent = `${d.players.length.toLocaleString()} ${GAME_NAME[g]} players with at least 100 rounds${g === "valorant" ? ", shown under anonymous names" : ""}.`;
-    $("me-rows").innerHTML = ""; buildMeForm();
+    $("me-rows").innerHTML = ""; buildMeForm(); state.riot = null; showRiot();
     const want = store.get("player." + g);
     const top = [...d.players].sort((a, b) => b.es - a.es);
     state.player = d.players.find((p) => p.n.trim() === want) || (g === "csgo" ? d.players.find((p) => p.n === "ZywOo") : null) || top[Math.floor(top.length * .8)];
