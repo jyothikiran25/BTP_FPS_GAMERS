@@ -1,8 +1,11 @@
 // Economy coach: rule-based diagnosis from the analysis data, then advice
 // written by gpt-oss-120b through the Cloudflare Worker in /coach-worker.
 {
-  // Set this to the URL that `npx wrangler deploy` prints. Empty = rule tips only.
-  const WORKER_URL = "";
+  // The server address comes from coach-config.json, which coach-worker/setup.mjs fills in.
+  // Empty = rule tips only.
+  let WORKER_URL = "";
+  const configReady = fetch("coach-config.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {}))
+    .then((c) => { WORKER_URL = c.worker_url || ""; }).catch(() => {});
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -315,6 +318,7 @@
     const first = !state.messages.length;
     state.messages.push({ role: "user", content: text || "Give me my economy tips.", hidden: first && !text });
     state.busy = true; renderChat();
+    await configReady;
     let reply, err;
     if (WORKER_URL) {
       try {
@@ -453,6 +457,7 @@
     const m = raw.match(/^(.{1,16})#([\p{L}\p{N}]{2,5})$/u);
     msg.classList.remove("riot-msg-err");
     if (!m) { msg.textContent = "Type your Riot ID with the tag, like Name#TAG."; msg.classList.add("riot-msg-err"); return; }
+    await configReady;
     if (!WORKER_URL) { msg.textContent = "Riot ID lookup needs the coach server, which isn't connected yet. Type your counts below for now."; msg.classList.add("riot-msg-err"); return; }
     store.set("riot", raw); store.set("riot.region", $("riot-region").value);
     $("riot-go").disabled = true; msg.textContent = "Fetching your last 10 competitive matches. This can take up to 20 seconds.";
@@ -503,6 +508,6 @@
   }
   document.querySelectorAll(".game button").forEach((b) => b.addEventListener("click", () => loadGame(b.dataset.game)));
 
-  $("model").textContent = WORKER_URL ? "gpt-oss-120b" : "rule-based tips";
+  configReady.then(() => { if (!state.messages.length) $("model").textContent = WORKER_URL ? "gpt-oss-120b" : "rule-based tips"; });
   loadGame(state.game).catch(() => { $("c-name").textContent = "Could not load the data"; $("c-sub").textContent = "Reload the page to try again."; });
 }
