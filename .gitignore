@@ -35,3 +35,6 @@ CS/CS2/demo_positions/all_kill_context.csv
 
 # website data (needed by GitHub Pages)
 !docs/data/
+coach-worker/setup-result.json
+henrik_key.txt
+.wrangler/

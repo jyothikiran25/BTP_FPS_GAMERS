@@ -4,17 +4,13 @@ The coach page on the website (`docs/coach.html`) works out a rule-based diagnos
 
 The model is called through the Workers AI binding, so there is no API key in this repository or on the website.
 
-## Deploy (once)
+## Set up (one click)
 
-Needs Node.js 18+ and a free Cloudflare account.
+Needs Node.js 18+, the GitHub CLI signed in (`gh auth login`) and a free Cloudflare account.
 
-```
-cd coach-worker
-npx wrangler login      # opens the browser, sign in to Cloudflare
-npx wrangler deploy
-```
+On Windows, double-click `setup.bat` (elsewhere: `node setup.mjs`). It signs in to Cloudflare, deploys the Worker, stores the HenrikDev key as a secret, tests both features and writes the server address to `coach-config.json` on the website. It is safe to run again.
 
-`deploy` prints a URL like `https://fps-economy-coach.<your-subdomain>.workers.dev`. Put that URL in `docs/coach.js` (`WORKER_URL`) and push.
+By hand, the same steps are `npx wrangler login`, `npx wrangler deploy`, then putting the printed URL in `docs/coach-config.json`.
 
 ### Riot ID lookup (VALORANT)
 
