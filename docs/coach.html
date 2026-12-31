@@ -6,9 +6,9 @@
 <title>Economy coach: FPS economics, B.Tech project</title>
 <meta name="description" content="Pick a CS:GO, CS2 or VALORANT player, or enter your own matches, and get economy tips worked out from the analysis and written by an open-weight model.">
 <link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=202612310556">
-<link rel="stylesheet" href="coach.css?v=202612310556">
-<script src="coach.js?v=202612310556" defer></script>
+<link rel="stylesheet" href="style.css?v=202612310606">
+<link rel="stylesheet" href="coach.css?v=202612310606">
+<script src="coach.js?v=202612310606" defer></script>
 </head>
 <body class="coach-page">
 <header class="top">
@@ -46,6 +46,18 @@
       </div>
 
       <form id="pane-me" role="tabpanel" aria-labelledby="tab-me" hidden>
+        <div class="riot" id="riot">
+          <label class="lab" for="riot-id">Riot ID</label>
+          <div class="riot-row">
+            <input id="riot-id" type="text" autocomplete="off" spellcheck="false" maxlength="22" placeholder="Name#TAG">
+            <label class="sr" for="riot-region">Region</label>
+            <select id="riot-region"><option value="ap">Asia-Pacific</option><option value="eu">Europe</option><option value="na">North America</option><option value="kr">Korea</option><option value="br">Brazil</option><option value="latam">Latin America</option></select>
+          </div>
+          <button class="btn" type="button" id="riot-go">Fetch my last 10 matches</button>
+          <p class="hint" id="riot-msg">Reads your last 10 competitive matches, works out the buy in every round the same way as the research data, and compares you with your role.</p>
+          <p class="or">Or type the counts yourself</p>
+        </div>
+        <p class="hint cs-note" id="cs-note" hidden>Steam ID lookup can't be used for economy: the public CS2 match services only share match totals, not money or buys per round. Type your counts from your demo viewer below.</p>
         <label class="lab" for="me-role">Your role</label>
         <select id="me-role"></select>
         <p class="lab tbl-lab">Rounds from your recent matches</p>

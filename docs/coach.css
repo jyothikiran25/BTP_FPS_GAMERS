@@ -31,6 +31,12 @@ input:focus, select:focus { border-color: var(--green); outline: none; }
 .me-tbl td:first-child { width: 28%; }
 .me-tbl input { padding: 8px 10px; }
 
+.riot { margin-bottom: 18px; }
+.riot-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; }
+#pane-me .riot .btn { margin-top: 10px; }
+.riot-msg-err { color: var(--red) !important; }
+.or { font-family: var(--sans); font-size: 13px; color: var(--ink-2); margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.cs-note { margin: 0 0 16px; }
 /* the scouting card: the picture of the page */
 .card { margin: 0; background: var(--panel); border: 1px solid var(--line); font-family: var(--sans); }
 .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 18px 22px 14px; border-bottom: 1px solid var(--line); }

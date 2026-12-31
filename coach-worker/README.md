@@ -16,7 +16,19 @@ npx wrangler deploy
 
 `deploy` prints a URL like `https://fps-economy-coach.<your-subdomain>.workers.dev`. Put that URL in `docs/coach.js` (`WORKER_URL`) and push.
 
-Check it: open `<URL>/health` in a browser, it should show `{"ok":true,...}`.
+### Riot ID lookup (VALORANT)
+
+The page can fetch a player's last 10 competitive matches from their Riot ID through the HenrikDev API. The key is stored as a Worker secret, never in the code:
+
+```
+npx wrangler secret put HENRIK_KEY
+```
+
+Paste your HenrikDev key when it asks. The Worker sends back only a small per-round summary for that one player (loadout, round result, kills, deaths, plants, defuses), cached for 10 minutes. Buy types are worked out on the page with the same rule as the research data.
+
+Steam ID lookup is not offered: the public CS2 match services (Leetify, FACEIT) only give match totals, not money or buys per round, so they can't support an economy analysis.
+
+Check it: open `<URL>/health` in a browser, it should show `{"ok":true,...,"riot_lookup":true}` once the key is set.
 
 ## Limits
 

@@ -40,7 +40,7 @@ function corsHeaders(origin) {
   const ok = ALLOWED_ORIGINS.includes(origin);
   return {
     "Access-Control-Allow-Origin": ok ? origin : ALLOWED_ORIGINS[0],
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
@@ -85,13 +85,103 @@ async function runModel(env, messages) {
   return { text: textFrom(out).trim(), model: "llama-3.3-70b" };
 }
 
+// ---------- Riot ID lookup (VALORANT) through the HenrikDev API ----------
+// The key lives in a Worker secret (HENRIK_KEY), set with `npx wrangler secret put HENRIK_KEY`.
+// Only a compact per-round summary for the one player is sent back to the page.
+const REGIONS = ["ap", "br", "eu", "kr", "latam", "na"];
+
+function compactMatches(raw, name, tag) {
+  const want = (name + "#" + tag).toLowerCase();
+  const out = [];
+  for (const m of raw || []) {
+    const players = m.players || [];
+    const me = players.find((p) => (p.name + "#" + p.tag).toLowerCase() === want);
+    if (!me) continue;
+    const team = me.team_id;
+    const deaths = {}, firsts = {};
+    for (const k of m.kills || []) {
+      const r = k.round;
+      if (k.victim?.puuid === me.puuid) deaths[r] = true;
+      if (!(r in firsts) || k.time_in_round_in_ms < firsts[r].t) firsts[r] = { t: k.time_in_round_in_ms, killer: k.killer?.puuid, victim: k.victim?.puuid };
+    }
+    const rounds = (m.rounds || []).map((rd, i) => {
+      const idx = rd.id ?? i;
+      let own = 0, opp = 0, mine = null;
+      for (const s of rd.stats || []) {
+        const v = s.economy?.loadout_value || 0;
+        if (s.player?.team === team) own += v; else opp += v;
+        if (s.player?.puuid === me.puuid) mine = s;
+      }
+      const f = firsts[idx];
+      return {
+        r: idx,
+        won: rd.winning_team === team ? 1 : 0,
+        lo: mine?.economy?.loadout_value ?? 0,
+        rem: mine?.economy?.remaining ?? 0,
+        wp: mine?.economy?.weapon?.name || "",
+        own, opp,
+        k: mine?.stats?.kills ?? 0,
+        d: deaths[idx] ? 1 : 0,
+        fk: f && f.killer === me.puuid ? 1 : 0,
+        fd: f && f.victim === me.puuid ? 1 : 0,
+        pl: rd.plant?.player?.puuid === me.puuid ? 1 : 0,
+        df: rd.defuse?.player?.puuid === me.puuid ? 1 : 0,
+      };
+    });
+    const t = (m.teams || []).find((x) => x.team_id === team);
+    out.push({
+      map: m.metadata?.map?.name || "", date: m.metadata?.started_at || "", agent: me.agent?.name || "",
+      won: t?.won ? 1 : 0, score: t?.rounds ? [t.rounds.won, t.rounds.lost] : null, rounds,
+    });
+  }
+  return out;
+}
+
+async function riotLookup(url, env, origin, ctx) {
+  if (!env.HENRIK_KEY) return json({ error: "Riot ID lookup is not set up on the server yet." }, 503, origin);
+  const name = (url.searchParams.get("name") || "").trim();
+  const tag = (url.searchParams.get("tag") || "").trim().replace(/^#/, "");
+  const region = (url.searchParams.get("region") || "ap").toLowerCase();
+  if (!name || name.length > 16 || !tag || !/^[\p{L}\p{N}]{2,5}$/u.test(tag) || !REGIONS.includes(region))
+    return json({ error: "Enter a Riot ID like Name#TAG and pick your region." }, 400, origin);
+
+  const cacheKey = new Request(`https://cache.local/v/${region}/${encodeURIComponent(name.toLowerCase())}/${encodeURIComponent(tag.toLowerCase())}`);
+  const cache = caches.default;
+  const hit = await cache.match(cacheKey);
+  if (hit) {
+    const body = await hit.text();
+    return new Response(body, { headers: { "Content-Type": "application/json", ...corsHeaders(origin) } });
+  }
+
+  const api = `https://api.henrikdev.xyz/valorant/v4/matches/${region}/pc/${encodeURIComponent(name)}/${encodeURIComponent(tag)}?mode=competitive&size=10`;
+  const r = await fetch(api, { headers: { Authorization: env.HENRIK_KEY } });
+  if (r.status === 404) return json({ error: "No player with that Riot ID in this region." }, 404, origin);
+  if (r.status === 429) return json({ error: "The match service is busy. Try again in a minute." }, 429, origin);
+  if (!r.ok) return json({ error: `The match service answered ${r.status}. The profile may be private, or try again later.` }, 502, origin);
+  const data = await r.json();
+  const matches = compactMatches(data.data, name, tag);
+  if (!matches.length) return json({ error: "No recent competitive matches found for this Riot ID." }, 404, origin);
+
+  const body = JSON.stringify({ riot_id: `${name}#${tag}`, region, matches });
+  ctx?.waitUntil(cache.put(cacheKey, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=600" } })));
+  return new Response(body, { headers: { "Content-Type": "application/json", ...corsHeaders(origin) } });
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(origin) });
-    if (url.pathname === "/health") return json({ ok: true, model: "gpt-oss-120b" }, 200, origin);
+    if (url.pathname === "/health") return json({ ok: true, model: "gpt-oss-120b", riot_lookup: !!env.HENRIK_KEY }, 200, origin);
+    if (request.method === "GET" && url.pathname === "/valorant") {
+      if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: "Origin not allowed" }, 403, origin);
+      if (env.LIMITER) {
+        const { success } = await env.LIMITER.limit({ key: "v:" + (request.headers.get("CF-Connecting-IP") || "anon") });
+        if (!success) return json({ error: "Too many requests. Wait a minute and try again." }, 429, origin);
+      }
+      return riotLookup(url, env, origin, ctx);
+    }
     if (request.method !== "POST" || url.pathname !== "/coach") return json({ error: "Not found" }, 404, origin);
     if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: "Origin not allowed" }, 403, origin);
 
