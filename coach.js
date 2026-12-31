@@ -65,7 +65,7 @@
     if (p.fc != null && p.fc >= 8) add("form_up", "good", "Recent form is above their average", `Skill index over the last matches is ${p.fc.toFixed(1)} points above their ${p.sw}-match average of ${p.sa}.`);
     if (!F.some((f) => f.kind === "bad")) {
       const worst = Object.entries(buys).sort((a, b) => a[1].p - b[1].p)[0];
-      add("relative_weak", "note", `Relative weak spot: ${worst[1].label.toLowerCase()}`, `No buy type is in the bottom quarter. The lowest is ${worst[1].label.toLowerCase()} at the ${ordinal(worst[1].p)} percentile of ${rl} (${fmt(worst[1].v)} per round).`, worst[1].unc);
+      add("relative_weak_" + worst[0], "note", `Relative weak spot: ${worst[1].label.toLowerCase()}`, `No buy type is in the bottom quarter. The lowest is ${worst[1].label.toLowerCase()} at the ${ordinal(worst[1].p)} percentile of ${rl} (${fmt(worst[1].v)} per round).`, worst[1].unc);
     }
     const order = { bad: 0, note: 1, good: 2 };
     F.sort((a, b) => (a.id === "overall" ? -1 : b.id === "overall" ? 1 : order[a.kind] - order[b.kind]));
@@ -183,6 +183,9 @@
     ipk_low: ["Turn equipment into impact", "Low impact per $1,000 means the gear isn't paying off. Spend on what your role uses (utility for supports, the AWP only when it can hold an angle) and avoid buying a gun you hand over on the first contact."],
     spend_high: ["Check what you buy", "You spend more than most players in your role. Drop extras that do not change your round, and use the money to drop a teammate a rifle."],
     full_rare: ["Buy with the team", "Few full buys usually means the team's buys are out of sync. Agree on buy calls so everyone saves and buys together."],
+    relative_weak_eco: ["Small gains on ecos", "Save together with the team, stack close angles and play for trades and a weapon, not long-range duels."],
+    relative_weak_force: ["Small gains on force buys", "Force only with the whole team and a single plan, armour before gun upgrades."],
+    relative_weak_full: ["Small gains on full buys", "Use all utility and make sure your deaths are traded."],
     form_down: ["Recent dip", "Recent matches are below your average. Look at whether it is the same buy type every time before changing your habits."],
     me_force_low: ["Make force buys count", "Force with the team and a plan, buy armour first, and save if the team cannot force together."],
     me_eco_low: ["Play ecos together", "Stack, trade, and aim to win back a weapon rather than taking long-range duels alone."],
@@ -197,6 +200,64 @@
     return out.join("\n\n");
   }
 
+  // Answers to a typed question when the model is offline: pick the topic, then
+  // combine the player's own number for it with role-specific habits.
+  const TOPICS = [
+    ["eco", /\b(eco|save|saving|saves|broke|pistols? only)\b/i],
+    ["force", /\bforc/i],
+    ["full", /\b(full|rifle|gun round|buy round)\b/i],
+    ["pistol", /\bpistol round/i],
+    ["practice", /\b(practi[cs]e|drill|train|improve|routine)\b/i],
+    ["spend", /\b(spend|money|cost|expensive|drop)\b/i],
+  ];
+  const ROLE_HABITS = {
+    eco: {
+      "AWPer": "Keep the AWP alive when a round is lost; a saved AWP is worth more than one more kill. On your own ecos, play a close angle with a pistol where a pick can win you a rifle.",
+      "Entry Fragger": "On ecos, entry together with a teammate so your death is traded, and rush a site to catch rotations with pistols at close range.",
+      "Support": "Buy one smoke or flash if it lets the team take a close fight; utility on ecos turns 1v1 pistol duels into trades.",
+      "Lurker": "An eco lurk can catch rotators from behind for a weapon. Pick isolated players, not groups.",
+      "Anchor": "Stack with a teammate on close angles and play for damage and a weapon pick-up, not for holding the site alone.",
+      "Duelist": "Use your free or cheap abilities to take close duels; aim to win a rifle off the first kill.",
+      "Initiator": "Buy the cheapest info ability so the team knows where to stack; information makes eco fights fair.",
+      "Controller": "A single smoke to cut a long angle lets the team fight at pistol range.",
+      "Sentinel": "Cheap traps or delays on the stack site buy time and make retakers walk into close fights.",
+    },
+    force: {
+      "AWPer": "Don't force an AWP you can't afford to lose; force a rifle or SMG with armour instead.",
+      "Entry Fragger": "On a force, entry first only if your team can trade; armour before the gun upgrade.",
+      "Support": "Utility wins forces: one flash or smoke per player is often worth more than a gun upgrade.",
+      "default": "Force only when the whole team forces, buy armour first, and agree on one aggressive plan.",
+    },
+    full: {
+      "AWPer": "Hold one angle per round with a teammate covering your swing, and reposition after each kill.",
+      "Support": "Throw utility for your entry before the fight starts; your full-buy value comes from enabling others.",
+      "default": "Use all your utility, trade your teammates' deaths and avoid taking duels your role should leave to others.",
+    },
+  };
+  function topicAnswer(text) {
+    const L = state.diag.llm, role = L.player.role, rl = role + "s";
+    const topic = (TOPICS.find(([, re]) => re.test(text)) || [])[0];
+    if (!topic) return null;
+    if (topic === "practice") {
+      const weak = state.diag.findings.find((f) => f.kind === "bad") || state.diag.findings.find((f) => f.id.startsWith("relative_weak"));
+      return `**Practise your weakest area**\n${weak ? weak.text : "No clear weak spot."} Review five rounds of that buy type from your last matches: was your death traded, did you use utility, and did you take a fight your role should leave to others? Fix one habit per week.`;
+    }
+    if (topic === "spend") {
+      const sp = L.spend;
+      return sp ? `**Spending**\nAverage spend is $${Math.round(sp.mean_spend)} per round (${ordinal(sp.spend_role_percentile)} percentile of ${rl}), and impact per $1,000 is at the ${ordinal(sp.impact_per_1000_role_percentile)} percentile. Buy what your role uses every round, and drop a rifle to a teammate when you have money spare instead of buying extras.`
+        : `**Spending**\nYour average spend is $${L.player.mean_spend} per round. Buy what your role uses every round and drop teammates a rifle when you can.`;
+    }
+    const b = L.by_buy_type?.[topic];
+    const habit = ROLE_HABITS[topic]?.[role] || ROLE_HABITS[topic]?.default || "";
+    const name = { eco: "eco rounds", force: "force buys", full: "full buys", pistol: "pistol rounds" }[topic];
+    let where = "";
+    if (b && b.ee_per_round != null) where = `Your ${name}: ${fmt(b.ee_per_round)} per round, ${ordinal(b.role_percentile)} percentile of ${rl} (role median ${fmt(b.role_median)}), from about ${b.approx_rounds} rounds${b.small_sample ? ", a small sample" : ""}. `;
+    else if (b && b.win_pct != null) where = `You won ${b.won} of ${b.rounds} ${name} (${b.win_pct}%); ${rl} in the dataset win ${b.role_win_pct}%. `;
+    const base = L.role_baseline_by_buy?.[topic];
+    if (base) where += `${rl} win ${base.role_win_pct}% of their ${name} on average, so `+ (topic === "eco" ? "the aim on an eco is damage, trades and a weapon, not always the round. " : "these are rounds the role is expected to convert. ");
+    const eco = topic === "eco" ? "Raise eco efficiency by: saving together with the team, not alone; stacking one site or one close angle so fights happen at pistol range; playing for a trade; and taking the first rifle you can. Avoid long-range duels and dying alone, which hands the enemy kill money. " : "";
+    return `**${name[0].toUpperCase() + name.slice(1)}**\n${where}${eco}${habit}`;
+  }
   // ---------- markdown (escaped first, then a small set of marks) ----------
   function md(src) {
     const lines = esc(src).split(/\n/);
@@ -254,7 +315,9 @@
     } else err = "The AI coach is not connected yet.";
     if (!reply) {
       $("model").textContent = "rule-based tips";
-      reply = first ? ruleTips(state.diag.findings) + `\n\n*${err} These tips come from fixed rules instead of the model.*` : `*${err} Follow-up questions need the model; the rule-based tips above still apply.*`;
+      const topical = text ? topicAnswer(text) : null;
+      if (topical) reply = topical + `\n\n*${err} This answer comes from fixed rules instead of the model.*`;
+      else reply = first ? ruleTips(state.diag.findings) + `\n\n*${err} These tips come from fixed rules instead of the model.*` : `*${err} The rule-based answers cover eco, force, full buys, pistol rounds, spending and practice. Other questions need the model.*`;
     }
     state.messages.push({ role: "assistant", content: reply });
     state.busy = false; renderChat();
