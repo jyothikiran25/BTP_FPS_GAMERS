@@ -9,6 +9,8 @@
 ## Website
 Interactive analysis site: **https://jyothikiran25.github.io/BTP_FPS_GAMERS/**. It is a static page in `docs/`. Data is rebuilt with `python cross_game/build_site_data.py`.
 
+Economy coach: **https://jyothikiran25.github.io/BTP_FPS_GAMERS/coach.html**. It diagnoses a player's economy against their role (or your own match counts) with fixed rules, then gpt-oss-120b, an open-weight model on Cloudflare Workers AI, writes the tips and answers follow-up questions. The backend is in `coach-worker/` (see its README to deploy).
+
 ## Repository layout
 
 ```

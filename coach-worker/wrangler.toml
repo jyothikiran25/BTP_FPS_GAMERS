@@ -1,0 +1,16 @@
+name = "fps-economy-coach"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Workers AI: runs the open-weight model. No API key needed.
+[ai]
+binding = "AI"
+
+# 10 requests per minute per visitor, so one person can't use up the free daily allowance.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+[observability]
+enabled = true

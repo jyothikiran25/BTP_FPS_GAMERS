@@ -258,3 +258,4 @@ footer { max-width: 1260px; }
 }
 @media (prefers-reduced-motion: reduce) { .kn { --p: 100% !important; } }
 @media (max-width: 960px) { .progress { display: none; } }
+.top .coach-link { color: var(--green); }

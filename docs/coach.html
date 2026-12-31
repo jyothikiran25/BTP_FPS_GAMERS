@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Economy coach: FPS economics, B.Tech project</title>
+<meta name="description" content="Pick a CS:GO, CS2 or VALORANT player, or enter your own matches, and get economy tips worked out from the analysis and written by an open-weight model.">
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="coach.css">
+<script src="coach.js" defer></script>
+</head>
+<body class="coach-page">
+<header class="top">
+  <a class="home" href="index.html">FPS economics, B.Tech project</a>
+  <div class="game" role="radiogroup" aria-label="Game">
+    <span class="game-lab">Game</span>
+    <button role="radio" aria-checked="true" data-game="csgo">CS:GO</button>
+    <button role="radio" aria-checked="false" data-game="cs2">CS2</button>
+    <button role="radio" aria-checked="false" data-game="valorant">VALORANT</button>
+  </div>
+  <a class="gh" href="index.html#players">Back to the write-up</a>
+</header>
+
+<main class="coach">
+  <section class="c-head">
+    <div>
+      <h1>Economy coach</h1>
+      <p class="lede">Choose a player from the dataset, or type in your own matches. The page measures how well the money is turned into round wins against others in the same role. An open-weight model then turns those measurements into advice you can ask about.</p>
+    </div>
+    <div class="mode" role="tablist" aria-label="Whose economy">
+      <button role="tab" id="tab-pro" aria-selected="true" aria-controls="pane-pro">A player in the dataset</button>
+      <button role="tab" id="tab-me" aria-selected="false" aria-controls="pane-me">My own matches</button>
+    </div>
+  </section>
+
+  <section class="c-grid">
+    <div class="c-left">
+      <div id="pane-pro" role="tabpanel" aria-labelledby="tab-pro">
+        <label class="lab" for="q">Player</label>
+        <div class="search">
+          <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Type a name, e.g. ZywOo" aria-controls="results" aria-expanded="false">
+          <ul id="results" class="results" role="listbox" hidden></ul>
+        </div>
+        <p class="hint" id="pro-hint">Players with at least 100 rounds.</p>
+      </div>
+
+      <form id="pane-me" role="tabpanel" aria-labelledby="tab-me" hidden>
+        <label class="lab" for="me-role">Your role</label>
+        <select id="me-role"></select>
+        <p class="lab tbl-lab">Rounds from your recent matches</p>
+        <table class="me-tbl">
+          <thead><tr><th>Buy</th><th>Rounds played</th><th>Rounds won</th></tr></thead>
+          <tbody id="me-rows"></tbody>
+        </table>
+        <label class="lab" for="me-spend">Average spend per round</label>
+        <input id="me-spend" type="number" min="0" max="9000" step="50" inputmode="numeric" value="2600">
+        <p class="hint">Count rounds from about 10 matches. Your match history or demo viewer shows the buy for each round. This quick check compares your win rate on each buy with your role in the dataset; the full efficiency score needs demo files.</p>
+        <button class="btn" type="submit">Check my economy</button>
+      </form>
+    </div>
+
+    <figure class="card" id="card" aria-live="polite">
+      <figcaption class="card-top">
+        <div>
+          <b id="c-name">Loading data</b>
+          <span id="c-sub"></span>
+        </div>
+        <span class="tier" id="c-tier"></span>
+      </figcaption>
+      <div class="rows" id="c-rows"></div>
+      <div class="mix" id="c-mix"></div>
+      <p class="card-note" id="c-note"></p>
+    </figure>
+  </section>
+
+  <section class="c-out">
+    <div class="finds">
+      <h2>What the numbers say</h2>
+      <ol class="flist" id="flist"></ol>
+    </div>
+
+    <div class="ai" id="ai">
+      <div class="ai-top">
+        <h2>Tips</h2>
+        <span class="model" id="model">gpt-oss-120b</span>
+      </div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form class="ask" id="ask">
+        <label class="sr" for="msg">Ask the coach</label>
+        <input id="msg" type="text" maxlength="600" placeholder="Ask about this player's economy">
+        <button class="btn" type="submit" id="send">Get tips</button>
+      </form>
+      <p class="ai-note" id="ai-note">The model only sees the measurements on the left. It is told not to invent numbers, and every tip has to point to one of them.</p>
+    </div>
+  </section>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><b>Measure.</b> Each round's actions are priced in win-probability points (Round Impact Rating). A gradient-boosting model predicts what the player should produce from their money, loadout, side and score. Efficiency is the difference.</li>
+      <li><b>Compare within the role.</b> Every number is ranked against players with the same role in the same game, so an AWPer is compared with AWPers, not with supports.</li>
+      <li><b>Pick the findings.</b> Fixed rules flag the buy types and habits that sit in the bottom or top quarter of the role, and mark small samples as uncertain.</li>
+      <li><b>Explain.</b> Only those findings go to gpt-oss-120b, an open-weight model running on Cloudflare Workers AI. It writes the advice and answers follow-up questions.</li>
+    </ol>
+    <p class="fine">Money explains only 3 to 8% of round impact in this data, so the advice is about using the rounds you buy well. The model can be wrong; treat its advice as something to test in your next matches. VALORANT players are ranked players shown under anonymous names.</p>
+  </section>
+</main>
+
+<footer class="c-foot">
+  <a href="index.html">The full write-up</a>
+  <a href="https://github.com/jyothikiran25/BTP_FPS_GAMERS">github.com/jyothikiran25/BTP_FPS_GAMERS</a>
+</footer>
+</body>
+</html>
