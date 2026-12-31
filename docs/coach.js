@@ -207,6 +207,7 @@
     ["force", /\bforc/i],
     ["full", /\b(full|rifle|gun round|buy round)\b/i],
     ["pistol", /\bpistol round/i],
+    ["weak", /\b(weak|weakest|worst|explain|why)\b/i],
     ["practice", /\b(practi[cs]e|drill|train|improve|routine)\b/i],
     ["spend", /\b(spend|money|cost|expensive|drop)\b/i],
   ];
@@ -238,6 +239,10 @@
     const L = state.diag.llm, role = L.player.role, rl = role + "s";
     const topic = (TOPICS.find(([, re]) => re.test(text)) || [])[0];
     if (!topic) return null;
+    if (topic === "weak") {
+      const w = state.diag.findings.find((f) => f.kind === "bad") || state.diag.findings.find((f) => f.id.startsWith("relative_weak")) || state.diag.findings[0];
+      return `**${w.title}**\n${w.text} Efficiency is the impact a player adds to the team's chance of winning each round, minus what a model predicts from their money, loadout, side and score, compared only with players in the same role. A low number means the rounds of that type produce less than the money should buy; a percentile says where that sits among the role.` + (w.uncertain ? " This one is marked uncertain, so check it again after more matches." : "");
+    }
     if (topic === "practice") {
       const weak = state.diag.findings.find((f) => f.kind === "bad") || state.diag.findings.find((f) => f.id.startsWith("relative_weak"));
       return `**Practise your weakest area**\n${weak ? weak.text : "No clear weak spot."} Review five rounds of that buy type from your last matches: was your death traded, did you use utility, and did you take a fight your role should leave to others? Fix one habit per week.`;
